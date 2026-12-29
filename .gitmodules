@@ -1,0 +1,7 @@
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit
+[submodule "components/bstone/bstone"]
+	path = components/bstone/bstone
+	url = https://github.com/bibendovsky/bstone
+	shallow = true

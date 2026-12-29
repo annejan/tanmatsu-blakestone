@@ -1,0 +1,17 @@
+build/
+build-*/
+*.ppm
+*.png
+!metadata/icon*.png
+managed_components
+sdkconfig
+sdkconfig_*
+sdkconfig.old
+*.old
+.IDF_PATH
+.IDF_TOOLS_PATH
+/esp-idf
+/esp-idf-tools
+badgelink
+gamedata
+__pycache__
