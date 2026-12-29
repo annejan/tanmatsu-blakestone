@@ -101,6 +101,10 @@ bs_patch(id_us.cpp
 # ---- Video --------------------------------------------------------------------
 
 bs_patch(id_vl.cpp
+# As on a VGA card: until the picture has come round so many times. A sleep of
+# that length after each picture made the statistics take a third longer.
+"	sys_sleep_for(1000 * vbls / TickBase)@SEMI@"
+"	bs_wait_retrace(vbls)@SEMI@"
 "			g_video = bstone::make_hw_video()@SEMI@"
 "			g_video = bstone::make_port_video()@SEMI@"
 "			g_video = bstone::make_sw_video(
@@ -173,6 +177,8 @@ bs_patch(bstone_logger.cpp
 
 # The tools that write the games' pictures and sounds to files.
 bs_patch(id_ca.cpp
+"	constexpr auto buffer_size = 16384@SEMI@"
+"	constexpr auto buffer_size = 32768@SEMI@"
 "void ca_extract_vga_palette(const std::string& destination_dir)
 {"
 "#if 0
@@ -417,8 +423,40 @@ bs_patch(3d_inter.cpp
 "		static char bs_name@LB@@RB@ = \"BLAKE STONE\"@SEMI@
 		US_LineInput(PrintX, PrintY, Scores@LB@n@RB@.name, bs_name, true, MaxHighName, 100)@SEMI@"
 )
-# The elevator and the teleporter.
+# The elevator and the teleporter. For the scripts: which floor is chosen, once
+# the statistics have been counted. Before that a key only ends the counting.
 bs_patch(3d_agent.cpp
+"		CalcTics()@SEMI@
+		IN_ClearKeysDown()@SEMI@
+
+		in_handle_events()@SEMI@"
+"		CalcTics()@SEMI@
+		IN_ClearKeysDown()@SEMI@
+
+		bs_elevator_shows(draw_stats ? -1 : cursor_target_floor)@SEMI@
+		in_handle_events()@SEMI@"
+"	IN_ClearKeysDown()@SEMI@
+
+	return result@SEMI@"
+"	IN_ClearKeysDown()@SEMI@
+	bs_elevator_shows(-1)@SEMI@
+
+	return result@SEMI@"
+"		CalcTics()@SEMI@
+
+		// BBi
+		in_handle_events()@SEMI@"
+"		CalcTics()@SEMI@
+
+		bs_elevator_shows(screenfaded ? -1 : tpNum)@SEMI@
+		in_handle_events()@SEMI@"
+"	IN_ClearKeysDown()@SEMI@
+
+	return rt_code@SEMI@"
+"	IN_ClearKeysDown()@SEMI@
+	bs_elevator_shows(-1)@SEMI@
+
+	return rt_code@SEMI@"
 "			Keyboard@LB@ScanCode::sc_space@RB@ ||
 			Keyboard@LB@ScanCode::sc_mouse_left@RB@ ||"
 "			Keyboard@LB@ScanCode::sc_space@RB@ ||
@@ -508,6 +546,15 @@ bs_patch(3d_def.h
 {"
 "enum dirtype : int
 {"
+)
+
+# ---- Reading from the card ------------------------------------------------------
+
+bs_patch(bstone_file_posix.cpp
+"	return ::read(handle_, buffer, static_cast<size_t>(size))@SEMI@"
+"	return bs_read(handle_, buffer, size)@SEMI@"
+"::read(handle_, &dst_bytes@LB@dst_index@RB@, static_cast<size_t>(to_read_size))@SEMI@"
+"bs_read(handle_, &dst_bytes@LB@dst_index@RB@, to_read_size)@SEMI@"
 )
 
 # ---- No Vulkan ----------------------------------------------------------------

@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 # Nobody at the badge: Aliens of Gold for about 50 seconds, then the launcher.
 # Goes to /blakestone/run-aog.txt on the card; a test build plays it once.
+reads
 press key space until entries = 12 60000
+reads
 wait 700
 shot aog-1-menu.ppm
 key enter
@@ -63,9 +65,9 @@ set unlock 1
 elevator
 wait 300
 key space
-wait 4500
+until elevator = 1 30000
 key up
-wait 500
+until elevator = 2 5000
 key space
 until floor = 2 15000
 press key enter until play = 1 40000

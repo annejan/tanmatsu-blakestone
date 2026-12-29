@@ -6,6 +6,7 @@
 //   blakestone <folder with aog/ and ps/> aog|ps <script> [sound.wav]
 // Savegames and pictures go to the working folder.
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -24,6 +25,10 @@ std::vector<std::uint16_t> picture(BS_WIDTH* BS_HEIGHT), shown(BS_WIDTH* BS_HEIG
 std::FILE*                 wav;
 std::uint32_t              wav_bytes;
 int                        pictures;
+
+// BS_SLOW=1: time as the first run on the badge measured it. A sleep ends with a
+// tick of a millisecond, one late, and a picture outside of the 3D view takes 5.3 ms.
+const bool slow = std::getenv("BS_SLOW") != nullptr;
 
 void run_sound() {
     std::int16_t samples[2 * 441];
@@ -56,6 +61,9 @@ void wav_header() {
 // without a pause still comes to its end.
 std::int64_t bs_now_us() { return ++clock_us; }
 void         bs_sleep_us(std::int64_t us) {
+    if (slow) {
+        us = (std::max<std::int64_t>(us / 1000, 1) + 1) * 1000;
+    }
     clock_us += us > 0 ? us : 1;
     run_sound();
 }
@@ -65,7 +73,7 @@ std::uint16_t* bs_picture() { return picture.data(); }
 void           bs_picture_show(std::uint16_t*) {
     pictures++;
     shown = picture;
-    clock_us += 2000;
+    clock_us += slow ? 5300 : 2000;
     run_sound();
 }
 bool bs_leaving() { return bs_script_ended; }

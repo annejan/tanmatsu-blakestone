@@ -4,6 +4,10 @@
 // The system that bstone asks for (bstone_sys_*.h), its log, its timer and
 // its main(). There is one window that never changes, so most of it is empty.
 
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <deque>
@@ -29,6 +33,53 @@ constexpr std::int64_t repeat_us      = 250 * 1000;
 constexpr std::int64_t menu_sleep_us  = 5 * 1000;
 
 }  // namespace
+
+// The card's driver writes straight into memory only at an address with whole
+// cache lines; anything else goes through 2 KB at a time. So a large read
+// goes through a buffer that begins as far into a sector as the file does.
+static std::intptr_t read_through_buffer(int file, void* to, std::intptr_t size) {
+    constexpr std::intptr_t sector = 512, direct = 2048;
+    alignas(128) static char buffer[64 * sector];
+    if (size < direct) {
+        return ::read(file, to, static_cast<std::size_t>(size));
+    }
+    const auto start = static_cast<std::intptr_t>(::lseek(file, 0, SEEK_CUR));
+    if (start < 0) {
+        return ::read(file, to, static_cast<std::size_t>(size));
+    }
+    std::intptr_t done = 0;
+    while (done < size) {
+        const std::intptr_t into = (start + done) % sector;
+        const std::intptr_t want = std::min<std::intptr_t>(size - done, sizeof(buffer) - into);
+        const std::intptr_t got  = ::read(file, buffer + into, static_cast<std::size_t>(want));
+        if (got < 0) {
+            return done > 0 ? done : got;
+        }
+        std::copy_n(buffer + into, got, static_cast<char*>(to) + done);
+        done += got;
+        if (got < want) {
+            break;
+        }
+    }
+    return done;
+}
+
+std::int64_t bs_read_bytes, bs_read_us;  // for the script's log
+
+std::intptr_t bs_read(int file, void* to, std::intptr_t size) {
+    const std::int64_t  start = bs_now_us();
+    const std::intptr_t got   = read_through_buffer(file, to, size);
+    bs_read_us += bs_now_us() - start;
+    bs_read_bytes += std::max<std::intptr_t>(got, 0);
+    return got;
+}
+
+void bs_wait_retrace(unsigned count) {
+    // In 70ths of a second since the start. In 64 bits: the clock runs on.
+    const std::int64_t now  = bs_now_us();
+    const std::int64_t next = (now * 70 / 1000000 + count) * 1000000 / 70 + 1;
+    bs_sleep_us(next - now);
+}
 
 void bs_in_play(bool is) { in_play = is; }
 bool bs_is_in_play() { return in_play; }

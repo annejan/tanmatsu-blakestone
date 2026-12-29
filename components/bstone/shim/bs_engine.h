@@ -13,6 +13,8 @@ void         bs_sleep_us(std::int64_t us);
 void         bs_in_play(bool is);
 void         bs_pad_sticks(int tics, bool run, int& turn, int& forward, int& aside);
 const std::uint8_t* bs_fast_shades(const std::uint8_t* shades, std::size_t size);
+std::intptr_t bs_read(int file, void* to, std::intptr_t size);
+void         bs_wait_retrace(unsigned count);
 void         bs_part(int part, std::int64_t us);
 
 // The number of entries of the menu on the screen, for the script. The main
@@ -23,7 +25,12 @@ struct BsMenuShown {
     explicit BsMenuShown(int entries) { bs_menu_entries = entries; }
     ~BsMenuShown() { bs_menu_entries = 0; }
 };
+// The floor that the elevator or the teleporter has under its frame. -1: that
+// screen is not there, or still counts its statistics and takes no choice.
+extern int  bs_elevator;
+inline void bs_elevator_shows(int floor) { bs_elevator = floor; }
 #else
+inline void bs_elevator_shows(int) {}
 struct BsMenuShown {
     explicit BsMenuShown(int) {}
 };

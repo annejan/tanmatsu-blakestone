@@ -31,16 +31,17 @@
 | What | Number | How |
 |---|---|---|
 | Difference between bstone's drawing with `double` and this port's, on the same moments | 0 to 67 of 80,000 pixels in 40 pictures of both games | measured, PC |
-| Test build, `application.bin` | 1,393,856 bytes | measured |
-| Release build, `application.bin` | about 1,352,600 bytes | measured |
+| Test build, `application.bin` | about 1,395,200 bytes, 22 pages | measured |
+| Release build, `application.bin` | about 1,353,000 bytes, 21 pages | measured |
 | Internal memory for static data (all of the app) | 159 KB, with 88 KB of code in IRAM beside it | measured, from the ELF file |
 | bstone's static data in PSRAM | 0.23 MB | measured, from the ELF file |
 | Files on the card | 9.7 MB for both games | measured |
 | A savegame | 4 to 12 KB | measured, PC |
 | Peak of the sound, music and effects at the game's own volumes | 27,300 of 32,767; nothing clipped in 3.4 minutes | measured, PC |
-| Pictures a second on the badge | 35 to 60 | estimated; the first run will tell |
-| PSRAM in use while playing | about 12 of 32 MB | estimated |
-| Sound chip and mixer on the second core | 15 to 35% of it | estimated, from tanmatsu-doom |
+| Pictures a second in both games | 70.0, the engine's own limit; the longest took 16.9 ms | measured, badge, build e910653 |
+| Of a picture: walls 2.0 to 2.7 ms, floors 0.1 to 1.3, things 0.0 to 0.2, menus and colours 3.6 | | measured, badge, build e910653 |
+| Free while playing | 178 KB internal, 25.4 to 25.8 MB PSRAM | measured, badge, build e910653 |
+| Start to the main menu, a script that presses a key each second | 21.7 s and 20.5 s, see "The start" | measured, badge, build e910653 |
 
 ## Tests on the PC
 
@@ -55,7 +56,7 @@ there.
 
 ## The first run on the badge
 
-`tests/badge/run-aog.txt` and `run-ps.txt` go to `/blakestone` on the card. A test build renames such a file to `ran-….txt`, plays it at
+`tests/badge/run-aog.txt` and `run-ps.txt` go to `/blakestone` on the card, or `elevator-aog.txt` and `elevator-ps.txt` under those names. A test build renames such a file to `ran-….txt`, plays it at
 volume 30 and leaves. If both are there it takes `run-aog.txt` first and the other at the next start.
 
 What the log `/blakestone/blakestone-log.txt` should say:
@@ -63,11 +64,45 @@ What the log `/blakestone/blakestone-log.txt` should say:
 - `Keyboard task raised`, `USB host started`, `Aliens of Gold: all files are there`, `Found "Blake Stone: Aliens Of Gold" v2.1`
 - a line `Speed: … pictures in … s, … a second` for standing, turning, walking and turning on the next floor
 - a heartbeat every 5 seconds with the pictures a second, free memory, the free stack, and the sound's part of its core
-- `The script ended: 19 checks, 0 failed` (18 for Planet Strike), then `Quitting to the launcher`
+- `The script ended: 21 checks, 0 failed` (20 for Planet Strike; 16 and 20 for the two elevator scripts), then `Quitting to the launcher`
+
+## The first run: the elevator
+
+In the first run (build e910653) the elevator step failed in both games. The cause was the script, not the game. After the
+floor's statistics came up it waited 4.5 seconds and then pressed the key for the next floor. While the statistics are still
+counted, a key only ends the counting. On the PC, where a picture and a sleep cost nothing extra, 4.5 seconds were enough; on the badge
+they were not. The key was lost, and the next one chose the floor where the player already was:
+
+- Aliens of Gold does nothing then and stays on the elevator's panel ("Current floor: 1, Select a floor"). That was the "menu"
+  that the script could not leave. Escape would have left it.
+- Planet Strike takes it for "stay here" and plays on.
+
+The host program with `BS_SLOW=1` has the badge's times for a sleep and a picture. With it the old scripts failed on the PC in the same
+steps, with the same state at the end. The scripts now wait for the value `elevator`: the floor under the frame, -1 while the
+statistics are counted. `tests/badge/elevator-aog.txt` and `elevator-ps.txt` prove the elevator alone, also that a closed floor
+stays closed and that the way back works.
+
+`VL_WaitVBL()` now waits for the next 70th of a second, as a VGA card did, and not for a 70th after the drawing. So the
+statistics count at the pace of the original.
+
+## The start
+
+| Until | Aliens of Gold | Planet Strike |
+|---|---|---|
+| the first line of the log | 5.0 s | 5.2 s |
+| the app's own checks done, the game starts | 6.1 s | 5.6 s |
+| the checksums of all files | 9.3 s | 8.8 s |
+| sound and picture | 10.9 s | 10.5 s |
+| main menu, a key a second through the title screens | 21.7 s | 20.5 s |
+
+Measured on the badge, build e910653. The game reads 7.7 and 8.1 MB up to its first look at the keys (measured, PC). Large reads now go
+through a buffer that the card's driver can write into (`bs_read()`); before, they went 2 KB at a time. How much that saves is not
+measured yet: the log has a line "Read from the card so far", and "Start:" for the time before the first line. A player who does not
+want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO.
 
 ## Open questions
 
-1. Nothing ran on the badge yet: speed, sound, the card, USB.
+1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds.
 2. The free first episode (`*.BS1`) is another game to bstone. It could be a third row in the menu; nobody tried it.
 3. GOG's files were not tried. bstone knows their checksums if they are of a known release.
 4. The games were not played to their end. bstone's float positions could matter in the largest levels; the tests see two
@@ -76,6 +111,16 @@ What the log `/blakestone/blakestone-log.txt` should say:
    between the two leaves the temporary file only.
 
 ## Lessons for the skill
+
+- A scripted test that waits a fixed time passes on a PC and fails on the badge: a host clock that costs nothing for a sleep and a picture
+  hides it. Give the host a mode with the badge's times (a sleep ends up to 1 ms late, 5.3 ms for a picture) and let scripts wait for
+  a state, not for a time. Source: `tools/host/host.cpp`, `BS_SLOW`; the elevator in build e910653. Badge: yes, the failure.
+  Belongs: diagnostics.md.
+- An unbuffered `read()` can stay aligned at any place in a file: read to `buffer + position % 512` with a buffer aligned to 128. The file
+  system copies the first part of a sector, and the rest lands at a whole sector. Source: `components/bstone/port/bs_sys.cpp`,
+  `bs_read()`. Badge: no, not measured yet. Belongs: storage-memory.md.
+- The profiler keeps the last minute only: for the start of the app the run must end within a minute. Source: port-kit
+  `tpk_profiler.c:29`. Badge: yes. Belongs: diagnostics.md.
 
 - A linker fragment with `file (noflash_text)` places the code only: the file's `.bss` then follows the archive's line with the star,
   here to PSRAM, without a message. A scheme with `text -> iram0_text` and `bss -> dram0_bss` keeps both inside. Look at the

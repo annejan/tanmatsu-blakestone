@@ -39,9 +39,11 @@ void ConnectAreas();  // 3d_act1.cpp
 void GiveWeapon(int weapon);  // 3d_agent.cpp
 
 extern bool bs_script_ended;
+extern std::int64_t bs_read_bytes, bs_read_us;  // bs_sys.cpp
 extern std::int16_t SaveGamesAvail[10];
 bool        bs_script_ended;
 int         bs_menu_entries;
+int         bs_elevator = -1;
 
 namespace {
 
@@ -143,6 +145,7 @@ float value_of(const std::string& what) {
     if (what == "play") { return bs_is_in_play(); }
     if (what == "music") { return sd_is_music_playing(); }
     if (what == "entries") { return static_cast<float>(bs_menu_entries); }
+    if (what == "elevator") { return static_cast<float>(bs_elevator); }
     if (what == "message") { return LastMsgPri; }
     bs_log("Script: no value '%s'", what.c_str());
     failures++;
@@ -383,10 +386,14 @@ bool run_line(const std::string& line) {
         else if (name == "god") { godmode = number != 0; }
         else if (name == "speed") { bs_show_speed = number != 0; }
         else if (name == "weapon") { GiveWeapon(number); }
+        else if (name == "redkey") { gamestate.numkeys[kt_red] = static_cast<std::int8_t>(number); }
         else if (name == "unlock") { for (auto& level : gamestuff.level) { level.locked = false; } }
         else { bs_log("Script: cannot set '%s'", name.c_str()); failures++; }
     } else if (word == "state") {
         log_state();
+    } else if (word == "reads") {
+        bs_log("Read from the card so far: %d KB in %d ms", static_cast<int>(bs_read_bytes / 1024),
+               static_cast<int>(bs_read_us / 1000));
     } else if (word == "say") {
         bs_log("%s", line.c_str() + 4);
     } else if (word == "shot") {

@@ -6,6 +6,7 @@ idf_component_register(
 		"entry.c"
 	PRIV_REQUIRES
 		esp_app_format
+		esp_timer
 		fatfs
 		nvs_flash
 		badge-bsp

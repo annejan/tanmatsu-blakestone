@@ -67,11 +67,11 @@ elevator
 wait 300
 shot 10-elevator.ppm
 key space
-wait 4500
+until elevator = 0 30000
 shot 11-floors.ppm
 expect play = 0
 key down
-wait 500
+until elevator = 1 5000
 key space
 until floor = 1 15000
 press key enter until play = 1 40000

@@ -19,6 +19,7 @@
 #include "bsp/storage.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -73,12 +74,15 @@ void app_main(void) {
                 .num_fbs                = 2,  // the PPA draws into one while the other is on screen
             },
     };
+    const int64_t before_badge = esp_timer_get_time();
     if (bsp_device_initialize(&bsp_configuration) != ESP_OK) {
         bsp_device_restart_to_launcher();
         return;
     }
 
-    const bool card = mount_sd_card() == ESP_OK;
+    const int64_t before_card = esp_timer_get_time();
+    const bool    card        = mount_sd_card() == ESP_OK;
+    const int64_t after_card  = esp_timer_get_time();
     if (card) {
         mkdir(BS_GAME_DIR, 0777);
 #ifndef BS_RELEASE
@@ -96,6 +100,9 @@ void app_main(void) {
     char                  elf[17];
     esp_app_get_elf_sha256(elf, sizeof(elf));
     ESP_LOGI(TAG, "Blake Stone for Tanmatsu %s, ELF %s", app->version, elf);
+
+    ESP_LOGI(TAG, "Start: %d ms before app_main, badge %d ms, card %d ms", (int)(before_badge / 1000),
+             (int)((before_card - before_badge) / 1000), (int)((after_card - before_card) / 1000));
 
     // A crash early in start-up must not take its own report with it.
     tpk_crashlog_report();

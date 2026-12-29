@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 # Nobody at the badge: Planet Strike for about 50 seconds, then the launcher.
 # Goes to /blakestone/run-ps.txt on the card; a test build plays it once.
+reads
 press key space until entries = 12 60000
+reads
 wait 700
 shot ps-1-menu.ppm
 key enter
@@ -60,9 +62,9 @@ set unlock 1
 elevator
 wait 300
 key space
-wait 4500
+until elevator = 0 30000
 key down
-wait 500
+until elevator = 1 5000
 key space
 until floor = 1 15000
 press key enter until play = 1 40000

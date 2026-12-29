@@ -16,7 +16,7 @@ Apogee published in 2013. One app plays both games.
 |---|---|
 | Version | 0.1.0, not released yet |
 | Tested on a PC, by scripts | both games: a new game, walking, shooting, a door, an informant, the way to the next floor, saving, loading, leaving; with the keys alone and a gamepad alone, and the menus with a mouse alone |
-| Tested on the badge | nothing yet |
+| Tested on the badge, by a script | both games at 70 pictures a second, which is the most the engine draws: walking, shooting, a door, an informant, saving, leaving. Not yet: the elevator, and anything by hand |
 | Which files | those of Steam. The other releases that BStone knows should work and were not tried. The free first episode (`*.BS1`) does not work in this app. |
 
 ## The files on the SD card
@@ -55,6 +55,8 @@ bar is the middle one: it opens doors, and Ctrl fires.
 In a menu: arrows and Enter, or the controller's stick and A, or the mouse and its left button. Esc, B or the right button goes
 back. A question takes Enter, A or the left button for yes. The game proposes a name for a savegame, so that no letters
 are needed.
+
+To go to the main menu without the title screens: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO. It also leaves out the end of a game.
 
 The volume keys work everywhere. The app's start menu has the volume, a counter of the pictures a second, and this list of keys.
 

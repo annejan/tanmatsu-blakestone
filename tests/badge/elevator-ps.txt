@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Nobody at the badge: the teleporter of Planet Strike. The next area stays
+# closed, then the script unlocks it (in the game the security cube does), and
+# the teleporter goes there and back. Goes to /blakestone/run-ps.txt on the card.
+reads
+press key space until entries = 12 60000
+reads
+wait 700
+key enter
+until entries = 4 5000
+wait 500
+key enter
+wait 2000
+press key enter until play = 1 40000
+wait 1000
+key enter
+wait 700
+set god 1
+expect floor = 0
+say teleporter to a closed area
+elevator
+wait 300
+key space
+until elevator = 0 30000
+shot elevator-ps-1.ppm
+key down
+until elevator = 1 5000
+key enter
+wait 1000
+shot elevator-ps-2-closed.ppm
+expect floor = 0
+expect elevator = 1
+key esc
+until play = 1 10000
+say to an open area
+set unlock 1
+elevator
+wait 300
+key space
+until elevator = 0 30000
+key down
+until elevator = 1 5000
+key enter
+until floor = 1 20000
+press key enter until play = 1 40000
+wait 1500
+set god 1
+shot elevator-ps-3-area-2.ppm
+state
+say back to the first area
+elevator
+wait 300
+key space
+until elevator = 1 30000
+key up
+until elevator = 0 5000
+key enter
+until floor = 0 20000
+press key enter until play = 1 40000
+wait 1500
+shot elevator-ps-4-area-1.ppm
+state
+say walk on
+bench 2000
+end

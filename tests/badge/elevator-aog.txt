@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Nobody at the badge: the elevator of Aliens of Gold, as the game means it. No
+# floor is unlocked by the script: without the red card floor 2 stays closed,
+# with it the elevator goes there, and back to floor 1. Goes to
+# /blakestone/run-aog.txt on the card.
+reads
+press key space until entries = 12 60000
+reads
+wait 700
+key enter
+until entries = 6 5000
+wait 500
+key enter
+until entries = 4 5000
+wait 500
+key enter
+wait 2000
+press key enter until play = 1 40000
+wait 1000
+key enter
+wait 700
+set god 1
+expect floor = 1
+say elevator without the red card
+elevator
+wait 300
+key space
+until elevator = 1 30000
+shot elevator-aog-1.ppm
+key up
+until elevator = 2 5000
+key enter
+wait 1000
+shot elevator-aog-2-closed.ppm
+wait 4000
+expect floor = 1
+expect elevator = 2
+say with the red card
+set redkey 1
+key enter
+until floor = 2 20000
+press key enter until play = 1 40000
+wait 1500
+set god 1
+shot elevator-aog-3-floor-2.ppm
+state
+say back to floor 1; a key ends the counting of the statistics
+elevator
+wait 300
+key space
+press key enter until elevator = 2 30000
+key 1
+until floor = 1 20000
+press key enter until play = 1 40000
+wait 1500
+shot elevator-aog-4-floor-1.ppm
+state
+say walk on
+bench 2000
+end
