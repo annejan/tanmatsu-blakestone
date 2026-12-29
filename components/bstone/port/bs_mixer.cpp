@@ -19,6 +19,10 @@
 #include "bstone_audio_mixer.h"
 #include "bstone_audio_mixer_utils.h"
 
+// For the test scripts: how long the game waits for the start of a sound.
+unsigned     bs_sound_starts, bs_sounds_lost;
+std::int64_t bs_sound_start_longest;
+
 namespace bstone {
 namespace {
 
@@ -235,6 +239,15 @@ private:
     }
 
     AudioMixerVoiceHandle play_sound(const AudioMixerPlaySoundParam& param) override {
+        const std::int64_t          start  = bs_now_us();
+        const AudioMixerVoiceHandle handle = start_sound(param);
+        bs_sound_start_longest             = std::max(bs_sound_start_longest, bs_now_us() - start);
+        bs_sound_starts++;
+        bs_sounds_lost += !handle.is_valid();
+        return handle;
+    }
+
+    AudioMixerVoiceHandle start_sound(const AudioMixerPlaySoundParam& param) {
         Voice* voice = nullptr;
         for (Voice& v : voices_) {
             if (v.state.load(std::memory_order_acquire) == free_voice) {

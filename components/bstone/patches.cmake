@@ -166,6 +166,30 @@ bs_patch(bstone_opl3.cpp
 "			return make_dbopl_opl3()@SEMI@"
 )
 
+# The chip starts anew for each AdLib effect, and each start looked for its 62
+# attack rates one sample at a time: 20 million rounds, half a second on the
+# badge. Most rounds only add to the counter. All of those in one step: 10000
+# rounds and the same rates.
+bs_patch(dosbox/dbopl.cpp
+"			while ( volume > 0 && samples < original * 2 ) {
+				count += guessAdd@SEMI@"
+"			while ( volume > 0 && samples < original * 2 ) {
+				if ( count + guessAdd <= RATE_MASK ) {
+					Bit32s skip = (Bit32s)( ( RATE_MASK - count ) / guessAdd )@SEMI@
+					if ( skip > original * 2 - samples - 1 )
+						skip = original * 2 - samples - 1@SEMI@
+					count += skip * guessAdd@SEMI@
+					samples += skip@SEMI@
+				}
+				count += guessAdd@SEMI@"
+)
+# A new effect of the menus or of the player ends the one before it, as in the
+# original and as bstone does it for all others. This call only forgot the old one.
+bs_patch(id_sd.cpp
+"	voice_group.stop_and_remove_voice(voice)@SEMI@"
+"	voice_group.stop_voice(voice)@SEMI@"
+)
+
 # ---- Files --------------------------------------------------------------------
 
 bs_patch(bstone_logger.cpp

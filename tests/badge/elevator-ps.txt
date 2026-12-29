@@ -17,12 +17,14 @@ wait 1000
 key enter
 wait 700
 set god 1
+sounds
 expect floor = 0
 say teleporter to a closed area
 elevator
 wait 300
 key space
-until elevator = 0 30000
+until elevator = 0 10000
+sounds
 shot elevator-ps-1.ppm
 key down
 until elevator = 1 5000
@@ -38,7 +40,7 @@ set unlock 1
 elevator
 wait 300
 key space
-until elevator = 0 30000
+until elevator = 0 10000
 key down
 until elevator = 1 5000
 key enter
@@ -52,7 +54,7 @@ say back to the first area
 elevator
 wait 300
 key space
-until elevator = 1 30000
+until elevator = 1 10000
 key up
 until elevator = 0 5000
 key enter
@@ -63,4 +65,5 @@ shot elevator-ps-4-area-1.ppm
 state
 say walk on
 bench 2000
+sounds
 end

@@ -40,8 +40,12 @@
 | Peak of the sound, music and effects at the game's own volumes | 27,300 of 32,767; nothing clipped in 3.4 minutes | measured, PC |
 | Pictures a second in both games | 70.0, the engine's own limit; the longest took 16.9 ms | measured, badge, build e910653 |
 | Of a picture: walls 2.0 to 2.7 ms, floors 0.1 to 1.3, things 0.0 to 0.2, menus and colours 3.6 | | measured, badge, build e910653 |
-| Free while playing | 178 KB internal, 25.4 to 25.8 MB PSRAM | measured, badge, build e910653 |
-| Start to the main menu, a script that presses a key each second | 21.7 s and 20.5 s, see "The start" | measured, badge, build e910653 |
+| Free while playing | 178 KB internal, 25.3 to 25.8 MB PSRAM | measured, badge, builds e910653 and 107cf57 |
+| Start to the main menu, a script that presses a key each second | 18.5 s and 17.7 s, see "The start" | measured, badge, build 107cf57 |
+| Reading the game's files up to the first look at the keys | 7725 KB in 745 ms, 8084 KB in 778 ms | measured, badge, build 107cf57 |
+| Start of one AdLib effect, before | 550 ms | estimated from the statistics on the badge, build 107cf57 |
+| The same, rounds of the loop that looks for the attack rates | 20,148,091 before, 10,215 now, the same 62 rates | measured, PC |
+| Counting the statistics of a floor, with the fade before it | 28.5 s before (badge, build 107cf57); 5.9 s now (PC with the badge's times) | measured |
 
 ## Tests on the PC
 
@@ -82,27 +86,53 @@ steps, with the same state at the end. The scripts now wait for the value `eleva
 statistics are counted. `tests/badge/elevator-aog.txt` and `elevator-ps.txt` prove the elevator alone, also that a closed floor
 stays closed and that the way back works.
 
-`VL_WaitVBL()` now waits for the next 70th of a second, as a VGA card did, and not for a 70th after the drawing. So the
-statistics count at the pace of the original.
+`VL_WaitVBL()` now waits for the next 70th of a second, as a VGA card did, and not for a 70th after the drawing.
+
+## The statistics, and the start of a sound
+
+In build 107cf57 both elevator scripts passed, but the statistics took 28.5 seconds on the badge. That was not the pace of the
+original. In its source (`ShowRatio()` in `3D_AGENT.C`, of 2013) each of the 48 steps of a bar waits for one picture of the VGA card,
+a 70th of a second. Every second step starts an effect, and each bar that is not empty ends with one that is waited for: 161 steps of a
+140th of a second, 1.15 s. The scripts see 80 steps and three such bars: 80 / 70 + 3 x 1.15 = 4.6 s.
+
+The rest was the start of the effects, 43 times about 550 ms. bstone starts DOSBox's sound chip anew for each AdLib effect. Each start looks
+for the 62 attack rates of the chip by trying: 20 million rounds of a loop. A PC does not notice it; the badge stood still for
+half a second, also in play and at each step in a menu. The runs on the badge did not show it, because their measured
+seconds had digitised effects only. Now the loop takes all rounds that only add to a counter in one step.
+
+A second fault came to light there. A new effect of the menus or the player did not end the one before it: bstone's
+`stop_and_remove_voice()` only forgets it. With four chips for effects a bar's last effect could then be lost, with the wait for it. Now
+it ends, as in the original and as for all other sounds.
+
+The scripts have a line `sounds` for this: how many started, how many were lost, and the longest start.
+
+## Colours that look wrong and are not
+
+The pictures of the elevator from the badge are the same as bstone's own drawing on the PC, pixel for pixel, but for things that move.
+
+- "-- TELEPORT DISABLED --" is dark in some pictures: its colour is one of two that take turns (0xF5, the same in the original's source).
+- The dark blue text on the elevator's panel in Aliens of Gold ("Current floor: / Select a floor.") is bstone's colour 0x97.
+  Apogee published the source of Planet Strike only, so there is nothing to compare it with. It stays.
 
 ## The start
 
 | Until | Aliens of Gold | Planet Strike |
 |---|---|---|
-| the first line of the log | 5.0 s | 5.2 s |
-| the app's own checks done, the game starts | 6.1 s | 5.6 s |
-| the checksums of all files | 9.3 s | 8.8 s |
-| sound and picture | 10.9 s | 10.5 s |
-| main menu, a key a second through the title screens | 21.7 s | 20.5 s |
+| the first line of the log | 5.2 s (5.0) | 5.2 s (5.2) |
+| the app's own checks done, the game starts | 5.6 s (6.1) | 5.7 s (5.6) |
+| the checksums of all files | 7.3 s (9.3) | 7.2 s (8.8) |
+| sound and picture | 7.8 s (10.9) | 7.8 s (10.5) |
+| main menu, a key a second through the title screens | 18.5 s (21.7) | 17.7 s (20.5) |
 
-Measured on the badge, build e910653. The game reads 7.7 and 8.1 MB up to its first look at the keys (measured, PC). Large reads now go
-through a buffer that the card's driver can write into (`bs_read()`); before, they went 2 KB at a time. How much that saves is not
-measured yet: the log has a line "Read from the card so far", and "Start:" for the time before the first line. A player who does not
-want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO.
+Measured on the badge, build 107cf57, in brackets build e910653. The game reads 7.7 and 8.1 MB up to its first look at the keys.
+Large reads now go through a buffer that the card's driver can write into (`bs_read()`); before, they went 2 KB at a time. That saves
+about 3 seconds. Of the first 5.2 seconds the app spends 2.3: 0.1 before `app_main()`, 1.6 for the badge, 0.6 for the card. The other
+2.9 seconds pass before the chip's timer runs. The title screens have sounds and music, which now start faster too; that is not measured
+yet. A player who does not want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO.
 
 ## Open questions
 
-1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds.
+1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds. The faster start of an effect was not yet on the badge.
 2. The free first episode (`*.BS1`) is another game to bstone. It could be a third row in the menu; nobody tried it.
 3. GOG's files were not tried. bstone knows their checksums if they are of a known release.
 4. The games were not played to their end. bstone's float positions could matter in the largest levels; the tests see two
@@ -112,13 +142,20 @@ want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2,
 
 ## Lessons for the skill
 
+- DOSBox's `dbopl` takes about half a second for `Chip::Setup()` on the P4: it looks for the attack rates with 20 million rounds. An
+  engine that starts the chip for each AdLib effect stops for that long at each one. Leave out the rounds that only add to the
+  counter (the same rates, 10,000 rounds), or start the chip once. Source: `components/bstone/patches.cmake`, `dosbox/dbopl.cpp`.
+  Badge: yes, the slow start; the repair is not measured there yet. Belongs: audio.md.
+- The longest picture of a benchmark says nothing about a sound that did not play in it. Measure the longest start of a sound by itself,
+  and look at any step of a script that takes far longer than on the PC with the badge's times. Source: the line `sounds` of
+  `components/bstone/port/bs_script.cpp`. Badge: yes, the statistics in build 107cf57. Belongs: diagnostics.md.
 - A scripted test that waits a fixed time passes on a PC and fails on the badge: a host clock that costs nothing for a sleep and a picture
   hides it. Give the host a mode with the badge's times (a sleep ends up to 1 ms late, 5.3 ms for a picture) and let scripts wait for
   a state, not for a time. Source: `tools/host/host.cpp`, `BS_SLOW`; the elevator in build e910653. Badge: yes, the failure.
   Belongs: diagnostics.md.
 - An unbuffered `read()` can stay aligned at any place in a file: read to `buffer + position % 512` with a buffer aligned to 128. The file
   system copies the first part of a sector, and the rest lands at a whole sector. Source: `components/bstone/port/bs_sys.cpp`,
-  `bs_read()`. Badge: no, not measured yet. Belongs: storage-memory.md.
+  `bs_read()`. Badge: yes, 7.7 MB in 745 ms, about 3 s less at the start. Belongs: storage-memory.md.
 - The profiler keeps the last minute only: for the start of the app the run must end within a minute. Source: port-kit
   `tpk_profiler.c:29`. Badge: yes. Belongs: diagnostics.md.
 

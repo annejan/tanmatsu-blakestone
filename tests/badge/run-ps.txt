@@ -48,6 +48,7 @@ informant
 key space
 wait 300
 expect message > 0
+sounds
 say save
 key f2
 until entries = 10 5000
@@ -62,7 +63,7 @@ set unlock 1
 elevator
 wait 300
 key space
-until elevator = 0 30000
+until elevator = 0 10000
 key down
 until elevator = 1 5000
 key space

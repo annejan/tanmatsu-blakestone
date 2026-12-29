@@ -52,7 +52,7 @@ set unlock 1
 elevator
 wait 300
 pad a
-until elevator = 0 30000
+until elevator = 0 10000
 expect play = 0
 pad down
 until elevator = 1 5000

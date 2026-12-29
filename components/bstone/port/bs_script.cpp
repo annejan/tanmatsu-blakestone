@@ -17,6 +17,7 @@
 //   informant                      the same for an informant
 //   elevator                       the same for an elevator or teleporter
 //   quits <ms>                     the game must leave by itself
+//   sounds                         how many started since the last time, and the longest start
 //   end                            leaves the game
 #ifndef BS_RELEASE
 
@@ -40,6 +41,8 @@ void GiveWeapon(int weapon);  // 3d_agent.cpp
 
 extern bool bs_script_ended;
 extern std::int64_t bs_read_bytes, bs_read_us;  // bs_sys.cpp
+extern unsigned     bs_sound_starts, bs_sounds_lost;  // bs_mixer.cpp
+extern std::int64_t bs_sound_start_longest;
 extern std::int16_t SaveGamesAvail[10];
 bool        bs_script_ended;
 int         bs_menu_entries;
@@ -394,6 +397,11 @@ bool run_line(const std::string& line) {
     } else if (word == "reads") {
         bs_log("Read from the card so far: %d KB in %d ms", static_cast<int>(bs_read_bytes / 1024),
                static_cast<int>(bs_read_us / 1000));
+    } else if (word == "sounds") {
+        bs_log("Sounds: %u started, %u lost, the longest start %d us", bs_sound_starts, bs_sounds_lost,
+               static_cast<int>(bs_sound_start_longest));
+        bs_sound_starts = bs_sounds_lost = 0;
+        bs_sound_start_longest           = 0;
     } else if (word == "say") {
         bs_log("%s", line.c_str() + 4);
     } else if (word == "shot") {

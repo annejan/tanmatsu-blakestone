@@ -46,7 +46,7 @@ set unlock 1
 elevator
 wait 300
 click right
-until elevator = 1 30000
+until elevator = 1 10000
 expect play = 0
 wheel 1
 until elevator = 2 5000

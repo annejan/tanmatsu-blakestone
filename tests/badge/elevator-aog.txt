@@ -21,12 +21,14 @@ wait 1000
 key enter
 wait 700
 set god 1
+sounds
 expect floor = 1
 say elevator without the red card
 elevator
 wait 300
 key space
-until elevator = 1 30000
+until elevator = 1 10000
+sounds
 shot elevator-aog-1.ppm
 key up
 until elevator = 2 5000
@@ -49,7 +51,7 @@ say back to floor 1; a key ends the counting of the statistics
 elevator
 wait 300
 key space
-press key enter until elevator = 2 30000
+press key enter until elevator = 2 10000
 key 1
 until floor = 1 20000
 press key enter until play = 1 40000
@@ -58,4 +60,5 @@ shot elevator-aog-4-floor-1.ppm
 state
 say walk on
 bench 2000
+sounds
 end
