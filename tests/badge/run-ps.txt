@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Nobody at the badge: Planet Strike for about 50 seconds, then the launcher.
+# Goes to /blakestone/run-ps.txt on the card; a test build plays it once.
+press key space until entries = 12 60000
+wait 700
+shot ps-1-menu.ppm
+key enter
+until entries = 4 5000
+wait 500
+key enter
+wait 2000
+press key enter until play = 1 40000
+wait 1000
+expect floor = 0
+expect health = 100
+shot ps-2-start.ppm
+say the first message goes
+key enter
+wait 700
+say standing
+bench 4000
+say turning
+down left
+bench 4000
+up left
+say walking
+down up
+bench 2000
+up up
+say shooting
+set weapon 1
+key 2
+wait 700
+key ctrl 200
+wait 700
+expect ammo < 14
+set god 1
+say door
+door
+wait 200
+key space
+until doors_open > 0 3000
+say informant
+informant
+key space
+wait 300
+expect message > 0
+say save
+key f2
+until entries = 10 5000
+wait 700
+key enter
+wait 700
+key enter
+until play = 1 8000
+expect saves > 0
+say elevator
+set unlock 1
+elevator
+wait 300
+key space
+wait 4500
+key down
+wait 500
+key space
+until floor = 1 15000
+press key enter until play = 1 40000
+wait 500
+set god 1
+say area 2, turning
+down right
+bench 4000
+up right
+shot ps-3-area-2.ppm
+state
+say leave
+key esc
+until entries = 12 5000
+wait 500
+key up
+wait 300
+key enter
+wait 1000
+key y
+quits 8000

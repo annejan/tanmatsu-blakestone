@@ -50,6 +50,14 @@ void SetupScaling(int maxscaleheight) noexcept {
     centery = viewheight / 2;
 }
 
+// The shades of all colours, read for each pixel: a copy in internal memory
+// (linker.lf).
+const std::uint8_t* bs_fast_shades(const std::uint8_t* shades, std::size_t size) {
+    static std::uint8_t copy[16896];
+    std::copy_n(shades, std::min(size, sizeof(copy)), copy);
+    return copy;
+}
+
 // ---- Walls -------------------------------------------------------------------
 
 namespace {

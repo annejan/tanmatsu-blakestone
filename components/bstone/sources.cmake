@@ -32,7 +32,7 @@ set(BS_ENGINE_SOURCES
     bstone_sys_audio_mgr.cpp bstone_sys_color.cpp bstone_sys_display_mode.cpp bstone_sys_event.cpp
     bstone_sys_event_mgr.cpp bstone_sys_keyboard_key.cpp bstone_sys_logger.cpp bstone_sys_message_box.cpp
     bstone_sys_mouse.cpp bstone_sys_mouse_mgr.cpp bstone_sys_polling_audio_device.cpp bstone_sys_special_path.cpp
-    bstone_sys_system_mgr.cpp bstone_sys_video_mgr.cpp bstone_sys_vulkan_mgr.cpp bstone_sys_window_mgr.cpp
+    bstone_sys_system_mgr.cpp bstone_sys_video_mgr.cpp bstone_sys_window_mgr.cpp
     bstone_text_reader.cpp bstone_text_writer.cpp bstone_time.cpp bstone_unicode.cpp bstone_unique_resource.cpp
     bstone_utf16.cpp bstone_utf8.cpp bstone_utf.cpp bstone_utility.cpp bstone_version.cpp bstone_video.cpp
     bstone_video_cvars.cpp bstone_voice_group.cpp bstone_zstring_view.cpp

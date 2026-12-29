@@ -17,11 +17,15 @@
 
 bool bs_show_speed;
 
-
 namespace bstone {
 namespace {
 
 constexpr int pixels_in_map = BS_WIDTH;
+
+// What the game draws on, a pixel a byte. In internal memory, with all of this
+// file's data (linker.lf): the columns of walls and sprites jump from line to
+// line.
+alignas(64) std::uint8_t view[BS_WIDTH * BS_HEIGHT];
 
 // The speed as "17.4 ms 31", in digits of 3x5.
 int  shown_fps;
@@ -62,7 +66,6 @@ private:
     Palette            vga_{};
     std::uint16_t      colours_[256]{};
     std::uint16_t      filler_ = 0;
-    std::vector<std::uint8_t> view_{};
     std::int16_t       wide_[pixels_in_map]{};    // the column of the 320 for each of the 400
     Rgba8Palette       default_palette_{};
     R3rDeviceFeatures  features_{};
@@ -82,8 +85,8 @@ private:
         window.height = window.window_height = BS_HEIGHT * 12 / 10;
         vid_calculate_window_elements_dimensions(window, vid_layout_);
         vid_calculate_vga_dimensions();
-        view_.assign(static_cast<std::size_t>(vga_area), 0);
-        vga_memory = view_.data();
+        std::fill_n(view, sizeof(view), std::uint8_t{});
+        vga_memory = view;
         for (int x = 0; x < pixels_in_map; x++) {
             wide_[x] = static_cast<std::int16_t>(x * vga_ref_width / BS_WIDTH);
         }
@@ -116,12 +119,12 @@ private:
                 continue;
             }
             const bool* mask = &vid_mask_buffer_[static_cast<std::size_t>(y * vga_ref_width)];
-            const std::uint8_t* view = view_.data() + y * vga_width;
+            const std::uint8_t* from = view + y * vga_width;
             if (in_view) {
                 if (view_x > 0) {
                     fill_sides(out, view_x, 0);
                 }
-                convert(out + view_x, view, vga_width);
+                convert(out + view_x, from, vga_width);
                 // Nearly always without a pixel of the menus on it.
                 if (std::find(mask, mask + vga_ref_width, true) == mask + vga_ref_width) {
                     continue;
@@ -272,7 +275,7 @@ private:
 
     bool       is_hardware() const noexcept override { return false; }
     StringView get_renderer_name() override { return "Tanmatsu"; }
-    void       clear_vga_buffer() override { std::fill(view_.begin(), view_.end(), std::uint8_t{}); }
+    void       clear_vga_buffer() override { std::fill_n(view, sizeof(view), std::uint8_t{}); }
     void       take_screenshot(int, int, int, ScreenshotBuffer&&) override {}
     void       vsync_present() override {}
     void       apply_widescreen() override { measure(); }

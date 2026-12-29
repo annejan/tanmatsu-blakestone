@@ -49,6 +49,8 @@ std::vector<std::string> lines;
 std::size_t              at;
 bool                     active;
 std::int64_t             next_at, line_start;
+constexpr std::size_t    no_line = ~std::size_t{0};
+std::size_t              bench_line = no_line;
 int                      failures, checks;
 std::deque<BsEvent>      events;
 BsPad                    pad;
@@ -394,7 +396,8 @@ bool run_line(const std::string& line) {
     } else if (word == "bench") {
         int ms = 0;
         in >> ms;
-        if (line_start == now) {
+        if (bench_line != at) {
+            bench_line  = at;
             speed       = {};
             speed.start = speed.last = now;
         }
@@ -403,6 +406,7 @@ bool run_line(const std::string& line) {
             return false;
         }
         log_speed();
+        bench_line = no_line;
     } else if (word == "quits") {
         // bs_script_close() counts it as passed.
         int ms = 0;
@@ -522,5 +526,17 @@ void bs_frame_shown(std::int64_t) {
     speed.last             = now;
     speed.frames++;
 }
+
+#else  // BS_RELEASE
+
+#include "bs_port.h"
+
+bool bs_script_open(const char*) { return false; }
+void bs_script_step(bool) {}
+bool bs_script_event(BsEvent&) { return false; }
+void bs_script_pad(BsPad&) {}
+int  bs_script_close() { return 0; }
+void bs_part(int, std::int64_t) {}
+void bs_frame_shown(std::int64_t) {}
 
 #endif  // BS_RELEASE

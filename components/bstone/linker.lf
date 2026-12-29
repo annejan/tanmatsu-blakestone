@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# bstone's static data without start values goes to PSRAM. In internal RAM stay
+# the picture (bs_video, 80 KB), the shades and the texture of floor and ceiling
+# (bs_draw, 25 KB), the waves of the sound chip (dbopl, 9 KB), and what the tasks of port/badge/ share. The sound chip runs
+# for every sample on the audio task: its code is in IRAM, so that it does not
+# wait for the flash cache while the game streams textures (tanmatsu-doom).
+
+[scheme:bs_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+# A mapping with noflash_text alone would leave the data of that file to the
+# line with the star, so in PSRAM.
+[scheme:bs_fast]
+entries:
+    text -> iram0_text
+    bss -> dram0_bss
+    common -> dram0_bss
+
+[mapping:bstone]
+archive: libbstone.a
+entries:
+    if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (bs_extram_bss)
+        bs_app (default)
+        bs_draw (bs_fast)
+        bs_input (default)
+        bs_mixer (bs_fast)
+        bs_screen (default)
+        bs_sound_out (default)
+        bs_tanmatsu (default)
+        bs_video (default)
+        dbopl (bs_fast)
+        bstone_dosbox_dbopl (bs_fast)

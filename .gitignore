@@ -1,8 +1,10 @@
+ref/
 build/
-build-*/
-*.ppm
+*.BS6
+*.VSI
 *.png
 !metadata/icon*.png
+*.ppm
 managed_components
 sdkconfig
 sdkconfig_*
@@ -13,5 +15,4 @@ sdkconfig.old
 /esp-idf
 /esp-idf-tools
 badgelink
-gamedata
 __pycache__

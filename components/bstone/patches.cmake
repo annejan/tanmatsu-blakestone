@@ -187,6 +187,12 @@ void ca_extract_vga_palette(const std::string& destination_dir)
 "
 )
 bs_patch(jm_free.cpp
+"	lightsource = colormap@SEMI@"
+"#ifdef BS_FLOAT
+	lightsource = bs_fast_shades(colormap, sizeof(colormap))@SEMI@
+#else
+	lightsource = colormap@SEMI@
+#endif"
 "
 	check_for_extract_options()@SEMI@"
 ""
@@ -503,3 +509,11 @@ bs_patch(3d_def.h
 "enum dirtype : int
 {"
 )
+
+# ---- No Vulkan ----------------------------------------------------------------
+
+bs_patch(bstone_sys_video_mgr.h
+"#include \"bstone_sys_vulkan_mgr.h\"
+"
+"namespace bstone::sys { class VulkanMgr@SEMI@ }
+")
