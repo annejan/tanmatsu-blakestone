@@ -30,7 +30,7 @@ bstone knows each release by the SHA-1 of its files (`id_ca.cpp`). The owner's f
 | Aliens of Gold (Steam) | full, v2.1 | 12 of 12 (`*.BS6`) |
 | Planet Strike (Steam) | the only one | 10 of 10 (`*.VSI`) |
 
-`SVSWAP.BS6` is not known to bstone and is not needed. Together the two sets are 12 MB on the card.
+`SVSWAP.BS6` is not known to bstone and is not needed. Together the two sets are 9.6 MB on the card.
 
 ## Memory (estimated)
 
