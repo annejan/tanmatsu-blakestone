@@ -113,10 +113,11 @@ int main(int argc, char* argv[]) {
     }
     const std::string data = std::string(argv[1]) + "/" + argv[2];
     bs_run(data.c_str(), ".", std::strcmp(argv[2], "ps") == 0);
+    const int failed = bs_script_close();
     bs_log("%d pictures", pictures);
     if (wav != nullptr) {
         wav_header();
         std::fclose(wav);
     }
-    return 0;
+    return failed != 0;
 }

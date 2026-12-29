@@ -38,6 +38,8 @@ if(NOT BS_REFERENCE)
     set_property(SOURCE ${BS_ENGINE_SOURCES} ${BS_PORT_SOURCES} host.cpp APPEND PROPERTY COMPILE_DEFINITIONS BS_FLOAT)
 endif()
 if(BS_SANITIZE)
+    # jm_tp.cpp takes minutes with these at -O2.
+    set_property(SOURCE ${BS}/jm_tp.cpp APPEND PROPERTY COMPILE_OPTIONS -O0)
     target_compile_options(blakestone PRIVATE -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer)
     target_link_options(blakestone PRIVATE -fsanitize=address,undefined)
 endif()

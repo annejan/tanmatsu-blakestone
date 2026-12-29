@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Planet Strike with a mouse alone: a new game, turn, shoot, a door, the elevator.
+press click left until entries = 12 60000
+wait 700
+mouse 0 40
+wait 400
+mouse 0 -40
+wait 400
+click left
+until entries = 4 5000
+wait 500
+click left
+wait 2000
+press click left until play = 1 40000
+wait 1500
+click left
+wait 500
+state
+mouse 200 0
+wait 300
+expect angle != 90
+say shoot
+set weapon 1
+wait 300
+click left 200
+wait 700
+expect ammo < 14
+wheel -1
+wait 800
+expect weapon = 0
+wheel 1
+wait 800
+expect weapon = 1
+say door
+set god 1
+door
+wait 200
+click right
+until doors_open > 0 3000
+say elevator
+set unlock 1
+elevator
+wait 300
+click right
+wait 5000
+expect play = 0
+mouse 0 40
+wait 500
+click left
+until floor = 1 15000
+press click left until play = 1 40000
+wait 1500
+end

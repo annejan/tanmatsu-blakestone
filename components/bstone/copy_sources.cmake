@@ -11,6 +11,9 @@ set(BS_PATCHED "")
 # once. After a submodule update that moves it, the configure step stops
 # here. "@SEMI@" stands for a semicolon, "@LB@" and "@RB@" for brackets.
 function(bs_patch rel)
+    if(rel IN_LIST BS_PATCHED)
+        message(FATAL_ERROR "${rel}: a second bs_patch() would undo the first")
+    endif()
     file(READ ${BS_SRC}/${rel} text)
     # A list of CMake splits at semicolons and joins inside brackets.
     math(EXPR odd "${ARGC} % 2")

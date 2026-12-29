@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Planet Strike with a gamepad alone: a new game, walk, turn, shoot, a door, the
+# elevator, save, load, leave.
+press pad a until entries = 12 60000
+wait 700
+pad a
+until entries = 4 5000
+wait 500
+pad a
+wait 2000
+press pad a until play = 1 40000
+wait 1500
+pad a
+wait 500
+stick 0 1 0 0
+wait 500
+stick 0 0 1 0
+wait 400
+stick 0 0 0 0
+state
+expect y < 60
+expect angle != 90
+say shoot
+set weapon 1
+wait 300
+expect weapon = 1
+pad r2 200
+wait 700
+expect ammo < 14
+pad l1
+wait 800
+expect weapon = 0
+pad r1
+wait 800
+expect weapon = 1
+say door
+set god 1
+door
+wait 200
+pad a
+until doors_open > 0 3000
+say statistics
+pad y
+wait 2000
+shot 31-map.ppm
+pad b
+wait 1500
+expect play = 1
+say elevator
+set unlock 1
+elevator
+wait 300
+pad a
+wait 5000
+expect play = 0
+pad down
+wait 500
+pad a
+until floor = 1 15000
+press pad a until play = 1 40000
+wait 1500
+say save
+pad start
+until entries = 12 5000
+wait 700
+shot 32-menu.ppm
+expect saves = 0
+pad down
+wait 300
+pad down
+wait 300
+pad down
+wait 300
+pad down
+wait 300
+pad down
+wait 300
+pad down
+wait 300
+pad down
+wait 300
+shot 33-menu.ppm
+pad a
+until entries = 10 5000
+wait 700
+pad a
+wait 700
+pad a
+until saves = 1 8000
+until entries != 10 5000
+wait 1500
+shot 34-saved.ppm
+say leave
+pad b
+until play = 1 8000
+wait 1000
+expect saves = 1
+pad start
+until entries = 12 5000
+wait 700
+pad down
+wait 400
+pad down
+wait 400
+pad a
+wait 1000
+shot 35-leave.ppm
+pad a
+quits 8000

@@ -14,6 +14,20 @@ void         bs_in_play(bool is);
 void         bs_pad_sticks(int tics, bool run, int& turn, int& forward, int& aside);
 void         bs_part(int part, std::int64_t us);
 
+// The number of entries of the menu on the screen, for the script. The main
+// menu has 12. 0: no menu.
+#ifndef BS_RELEASE
+extern int bs_menu_entries;
+struct BsMenuShown {
+    explicit BsMenuShown(int entries) { bs_menu_entries = entries; }
+    ~BsMenuShown() { bs_menu_entries = 0; }
+};
+#else
+struct BsMenuShown {
+    explicit BsMenuShown(int) {}
+};
+#endif
+
 namespace bstone {
 class Video;
 class AudioMixer;

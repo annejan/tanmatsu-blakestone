@@ -1,0 +1,133 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Aliens of Gold with the keyboard alone: a new game, walk, shoot, a door, an
+# informant, the elevator, save.
+press key space until entries = 12 60000
+wait 700
+shot 01-menu.ppm
+expect saves = 0
+key enter
+until entries = 6 5000
+wait 500
+key enter
+until entries = 4 5000
+wait 500
+key enter
+wait 2000
+shot 02-briefing.ppm
+press key enter until play = 1 40000
+wait 1500
+shot 03-start.ppm
+state
+expect floor = 1
+expect health = 100
+say walk
+key up 700
+expect x < 34
+key left 400
+expect angle != 180
+key a 300
+wait 200
+shot 04-walked.ppm
+state
+say shoot
+set weapon 1
+key 2
+wait 700
+expect weapon = 1
+expect ammo = 14
+key ctrl 200
+wait 700
+expect ammo < 14
+shot 05-shot.ppm
+set god 1
+say door
+door
+wait 300
+expect doors_open = 0
+shot 06-door.ppm
+key space
+until doors_open > 0 3000
+wait 300
+shot 07-open.ppm
+state
+say informant
+informant
+key space
+wait 200
+shot 08-informant.ppm
+expect message > 0
+wait 1500
+say statistics
+key tab
+wait 1500
+shot 09-map.ppm
+key esc
+wait 1500
+say elevator
+set unlock 1
+elevator
+wait 300
+shot 10-elevator.ppm
+key space
+wait 4500
+shot 11-floors.ppm
+expect play = 0
+key up
+wait 500
+key space
+until floor = 2 15000
+press key enter until play = 1 40000
+wait 1500
+shot 12-floor-2.ppm
+state
+say save
+key f2
+until entries = 10 5000
+wait 700
+key enter
+wait 700
+shot 13-save.ppm
+key enter
+until saves = 1 8000
+wait 500
+until play = 1 8000
+shot 14-saved.ppm
+say quick save: the first time with the menu
+key f5
+until entries = 10 5000
+wait 700
+key enter
+wait 700
+key enter
+wait 700
+key enter
+until play = 1 8000
+wait 500
+key f5
+wait 1000
+shot 15-quick.ppm
+expect play = 0
+expect entries = 0
+key enter
+until play = 1 8000
+expect saves = 1
+state
+say menu, back, menu
+key esc
+until entries = 12 5000
+wait 700
+key esc
+until play = 1 8000
+wait 500
+key esc
+until entries = 12 5000
+wait 700
+shot 16-menu.ppm
+key up
+wait 300
+key enter
+wait 1000
+shot 17-quit.ppm
+key y
+quits 8000

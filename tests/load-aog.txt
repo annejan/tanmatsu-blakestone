@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Aliens of Gold after play-aog.txt, in a new process: load the saved game.
+press key space until entries = 12 60000
+wait 700
+expect saves = 1
+key f3
+key down
+wait 300
+shot 21-menu.ppm
+# LOAD MISSION is the seventh entry that can be chosen.
+key down
+wait 300
+key down
+wait 300
+key down
+wait 300
+key down
+wait 300
+key down
+wait 300
+shot 22-menu.ppm
+key enter
+until entries = 10 5000
+wait 700
+shot 23-load.ppm
+key enter
+until play = 1 20000
+wait 1500
+shot 24-loaded.ppm
+state
+expect floor = 2
+expect ammo < 14
+expect ammo > 8
+expect weapon = 1
+end

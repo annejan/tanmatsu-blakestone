@@ -10,10 +10,13 @@
 //   mouse <dx> <dy>                click left|right [ms]  wheel <n>
 //   until play|menu <ms>           until floor <n> <ms>   until x|y|angle|ammo|... <op> <n> <ms>
 //   expect <what> <op> <number>    a failure is logged and counted
+//   press key|pad|click <name> until <what> <op> <number> <ms>          once a second
 //   goto <x> <y> <angle>           state                  say <words>
 //   shot <file>                    set <what> <number>    bench <ms>
 //   door                           a closed door near the player: goes there and looks at it
 //   informant                      the same for an informant
+//   elevator                       the same for an elevator or teleporter
+//   quits <ms>                     the game must leave by itself
 //   end                            leaves the game
 #ifndef BS_RELEASE
 
@@ -29,13 +32,16 @@
 #include "3d_def.h"
 #include "bs_port.h"
 #include "bstone_door.h"
+#include "id_ca.h"
 #include "id_sd.h"
 
 void ConnectAreas();  // 3d_act1.cpp
+void GiveWeapon(int weapon);  // 3d_agent.cpp
 
 extern bool bs_script_ended;
 extern std::int16_t SaveGamesAvail[10];
 bool        bs_script_ended;
+int         bs_menu_entries;
 
 namespace {
 
@@ -134,6 +140,7 @@ float value_of(const std::string& what) {
     if (what == "saves") { return static_cast<float>(saves()); }
     if (what == "play") { return bs_is_in_play(); }
     if (what == "music") { return sd_is_music_playing(); }
+    if (what == "entries") { return static_cast<float>(bs_menu_entries); }
     if (what == "message") { return LastMsgPri; }
     bs_log("Script: no value '%s'", what.c_str());
     failures++;
@@ -217,8 +224,28 @@ bool go_to_door() {
 bool go_to_informant() {
     for (const objtype* o = player->next; o != nullptr; o = o->next) {
         if (o->obclass == gen_scientistobj && (o->flags & FL_INFORMANT) != 0 && (o->flags & FL_DEADGUY) == 0 &&
-            go_beside(o->tilex, o->tiley)) {
+            go_beside(static_cast<int>(o->x), static_cast<int>(o->y))) {
+            bs_log("The informant is at %.2f %.2f, flags %x", static_cast<double>(o->x), static_cast<double>(o->y),
+                   static_cast<unsigned>(o->flags));
             return true;
+        }
+    }
+    return false;
+}
+
+// In front of an elevator (Aliens of Gold: only from its east or west side).
+bool go_to_elevator() {
+    for (int x = 0; x < 64; x++) {
+        for (int y = 0; y < 64; y++) {
+            if ((tilemap[x][y] & 63) != TRANSPORTERTILE || (tilemap[x][y] & 0xC0) == 0x80) {
+                continue;
+            }
+            for (int i = 0; i < 4; i++) {
+                if ((i % 2 == 0 || get_assets_info().is_ps()) && is_free(x + sides[i].dx, y + sides[i].dy)) {
+                    place(static_cast<float>(x + sides[i].dx) + 0.5F, static_cast<float>(y + sides[i].dy) + 0.5F, sides[i].angle);
+                    return true;
+                }
+            }
         }
     }
     return false;
@@ -320,13 +347,28 @@ bool run_line(const std::string& line) {
         checks++;
         failures += !ok;
         bs_log("%s: %s (%s is %g)", ok ? "OK" : "FAILED", line.c_str(), name.c_str(), static_cast<double>(value));
+    } else if (word == "press") {
+        // press <key|pad|click> <name> until <what> <op> <number> <ms>: once a second.
+        std::string how, button, until;
+        float       number = 0;
+        int         ms     = 0;
+        in >> how >> button >> until >> name >> op >> number >> ms;
+        const bool ok = holds(value_of(name), op, number);
+        if (!ok && now - line_start < ms * 1000LL) {
+            run_line(how + " " + button);
+            next_at = now + 1000000;
+            return false;
+        }
+        checks++;
+        failures += !ok;
+        bs_log("%s: %s", ok ? "OK" : "FAILED", line.c_str());
     } else if (word == "goto") {
         float x = 0, y = 0;
         int   angle = 0;
         in >> x >> y >> angle;
         place(x, y, angle);
-    } else if (word == "door" || word == "informant") {
-        const bool ok = word == "door" ? go_to_door() : go_to_informant();
+    } else if (word == "door" || word == "informant" || word == "elevator") {
+        const bool ok = word == "door" ? go_to_door() : word == "informant" ? go_to_informant() : go_to_elevator();
         checks++;
         failures += !ok;
         bs_log("%s: %s at %.1f %.1f", ok ? "OK" : "FAILED", word.c_str(), static_cast<double>(player->x),
@@ -338,6 +380,7 @@ bool run_line(const std::string& line) {
         else if (name == "ammo") { gamestate.ammo = static_cast<std::int16_t>(number); }
         else if (name == "god") { godmode = number != 0; }
         else if (name == "speed") { bs_show_speed = number != 0; }
+        else if (name == "weapon") { GiveWeapon(number); }
         else if (name == "unlock") { for (auto& level : gamestuff.level) { level.locked = false; } }
         else { bs_log("Script: cannot set '%s'", name.c_str()); failures++; }
     } else if (word == "state") {
@@ -360,6 +403,17 @@ bool run_line(const std::string& line) {
             return false;
         }
         log_speed();
+    } else if (word == "quits") {
+        // bs_script_close() counts it as passed.
+        int ms = 0;
+        in >> ms;
+        if (now - line_start < ms * 1000LL) {
+            next_at = now;
+            return false;
+        }
+        checks++;
+        failures++;
+        bs_log("FAILED: the game did not leave");
     } else if (word == "end") {
         at = lines.size();
     } else {
@@ -369,7 +423,26 @@ bool run_line(const std::string& line) {
     return true;
 }
 
+void finish() {
+    active = false;
+    pad    = {};
+    bs_log("The script ended: %d checks, %d failed", checks, failures);
+    bs_script_ended = true;
+}
+
 }  // namespace
+
+int bs_script_close() {
+    if (!active) {
+        return failures;
+    }
+    const bool leaving = at < lines.size() && lines[at].rfind("quits", 0) == 0;
+    checks++;
+    failures += !leaving;
+    bs_log("%s: the game left at line %u", leaving ? "OK" : "FAILED", static_cast<unsigned>(at + 1));
+    finish();
+    return failures;
+}
 
 bool bs_script_open(const char* path) {
     std::ifstream file(path);
@@ -411,11 +484,8 @@ void bs_script_step(bool) {
     }
     while (now >= next_at) {
         if (at >= lines.size()) {
-            active = false;
-            pad    = {};
             log_state();
-            bs_log("The script ended: %d checks, %d failed", checks, failures);
-            bs_script_ended = true;
+            finish();
             return;
         }
         if (line_start == 0) {

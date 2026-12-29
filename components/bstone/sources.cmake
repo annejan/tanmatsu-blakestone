@@ -7,6 +7,7 @@
 # software video, the mixer and the drawing loops).
 
 set(BS_ENGINE_SOURCES
+    3d_draw2.cpp d3_dr2.cpp
     3d_act1.cpp 3d_act2.cpp 3d_agent.cpp 3d_debug.cpp 3d_draw.cpp 3d_game.cpp 3d_inter.cpp 3d_main.cpp 3d_menu.cpp
     3d_msgs.cpp 3d_play.cpp 3d_state.cpp
     bstone_adlib_decoder.cpp bstone_adlib_music_decoder.cpp bstone_adlib_sfx_decoder.cpp
@@ -41,7 +42,7 @@ set(BS_ENGINE_SOURCES
 # The sound chip keeps its own arithmetic: its tables need more than a float.
 set(BS_OPL_SOURCES bstone_dosbox_dbopl.cpp dosbox/dbopl.cpp dosbox/mixer.cpp)
 # bstone's own drawing loops, only for the PC build that compares pictures.
-set(BS_REFERENCE_SOURCES 3d_draw2.cpp 3d_scale.cpp d3_d2.cpp d3_dr2.cpp markhack.cpp)
+set(BS_REFERENCE_SOURCES 3d_scale.cpp d3_d2.cpp markhack.cpp)
 # Ours, the same on the badge and on a PC.
 set(BS_PORT_SOURCES port/bs_mixer.cpp port/bs_pad.cpp port/bs_script.cpp port/bs_sys.cpp port/bs_video.cpp)
-set(BS_DRAW_SOURCES port/bs_draw.cpp port/bs_rays.cpp)
+set(BS_DRAW_SOURCES port/bs_draw.cpp)

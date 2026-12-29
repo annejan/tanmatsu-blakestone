@@ -70,6 +70,7 @@ bool bs_script_open(const char* path);
 void bs_script_step(bool in_play);
 bool bs_script_event(BsEvent& event);
 void bs_script_pad(BsPad& pad);
+int  bs_script_close();  // the game has ended; the number of failed checks
 void bs_frame_shown(std::int64_t draw_us);
 void bs_part(int part, std::int64_t us);  // a measured part of the frame
 

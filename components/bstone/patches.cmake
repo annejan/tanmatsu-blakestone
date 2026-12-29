@@ -7,6 +7,15 @@
 
 # bs_sys.cpp calls it. The log goes to the port's own.
 bs_patch(3d_main.cpp
+# Escape in the menu goes back to the game. LOGOFF leaves it.
+"constexpr auto gp_quit_on_escape_cvar_default = true@SEMI@"
+"constexpr auto gp_quit_on_escape_cvar_default = false@SEMI@"
+# trunc() and modf() are calls, a cast is one instruction.
+"	return std::trunc(value)@SEMI@"
+"	return static_cast<double>(static_cast<int>(value))@SEMI@"
+"	double integral@SEMI@
+	return std::modf(value, &integral)@SEMI@"
+"	return value - static_cast<double>(static_cast<int>(value))@SEMI@"
 "int main(
 	int argc,
 	char* argv@LB@@RB@)
@@ -42,10 +51,51 @@ bs_patch(3d_draw.cpp
 "	const std::chrono::nanoseconds delay{(one_second_ns - period_counter) / TickBase}@SEMI@
 	std::this_thread::sleep_for(delay)@SEMI@"
 "	bs_sleep_us((one_second_ns - period_counter) / TickBase / 1000)@SEMI@"
+# The time of each part of a picture, for the script's speed line.
+"void ThreeDRefresh()
+{
+	spotvis = SpotVis{}@SEMI@"
+"template<typename TFunc>
+static void bs_timed(int part, TFunc func)
+{
+	const auto start = bs_now_us()@SEMI@
+	func()@SEMI@
+	bs_part(part, bs_now_us() - start)@SEMI@
+}
+#define WallRefresh() bs_timed(3, WallRefresh)
+#define DrawPlanes() bs_timed(4, DrawPlanes)
+#define DrawScaleds() bs_timed(5, DrawScaleds)
+
+static void bs_draw_view()@SEMI@
+
+void ThreeDRefresh()
+{
+	bs_timed(6, bs_draw_view)@SEMI@
+	VL_RefreshScreen()@SEMI@
+	frameon++@SEMI@
+}
+
+static void bs_draw_view()
+{
+	spotvis = SpotVis{}@SEMI@"
+"		DrawRadar()@SEMI@
+	}
+
+	// BBi
+	VL_RefreshScreen()@SEMI@
+
+	frameon++@SEMI@
+}"
+"		DrawRadar()@SEMI@
+	}
+}"
 )
 bs_patch(id_us.cpp
-"		using Clock = std::chrono::system_clock@SEMI@"
-"		using Clock = std::chrono::steady_clock@SEMI@"
+"		using Clock = std::chrono::system_clock@SEMI@
+"
+""
+"		const auto ticks = (Clock::now() - Clock::time_point()).count()@SEMI@"
+"		const auto ticks = bs_now_us() / 1000@SEMI@"
 )
 
 # ---- Video --------------------------------------------------------------------
@@ -163,6 +213,33 @@ void InitGame()
 # ---- Controls: the keyboard alone, a gamepad alone, a mouse --------------------
 
 bs_patch(3d_play.cpp
+# The questions of quick save and quick load stay on top of the game.
+"		if (scan < ScanCode::sc_f8)
+		{
+			vid_is_hud = true@SEMI@
+			VW_FadeOut()@SEMI@
+			vid_is_hud = false@SEMI@
+		}
+"
+"		if (scan < ScanCode::sc_f8)
+		{
+			vid_is_hud = true@SEMI@
+			VW_FadeOut()@SEMI@
+			vid_is_hud = false@SEMI@
+		}
+		else
+		{
+			vid_set_ui_mask_3d(false)@SEMI@
+			vid_is_hud = true@SEMI@
+		}
+"
+"		ClearSplitVWB()@SEMI@
+		US_ControlPanel(scan)@SEMI@
+"
+"		ClearSplitVWB()@SEMI@
+		US_ControlPanel(scan)@SEMI@
+		vid_is_hud = false@SEMI@
+"
 "	CalcTics()@SEMI@
 
 	// BBi
@@ -225,6 +302,8 @@ bs_patch(id_in.cpp
 )
 # A question: Enter or the left button is yes, the right button is no.
 bs_patch(3d_menu.cpp
+"      Quit to DOS?"
+"   Leave the game?"
 "	} while (!Keyboard@LB@ScanCode::sc_y@RB@ && !Keyboard@LB@ScanCode::sc_n@RB@ && !Keyboard@LB@ScanCode::sc_escape@RB@)@SEMI@
 
 
@@ -250,6 +329,11 @@ bs_patch(3d_menu.cpp
 std::int16_t Confirm(
 	const char* string)
 {"
+"#define box_on item_i->cursor.on
+"
+"#define box_on item_i->cursor.on
+	const BsMenuShown shown{item_i->amount}@SEMI@
+"
 # A gamepad has no letters: a new save has a name already.
 "			strcpy(input, &SaveGameNames@LB@which@RB@@LB@0@RB@)@SEMI@
 
@@ -259,7 +343,7 @@ std::int16_t Confirm(
 			{
 				if (get_assets_info().is_ps())
 				{
-					snprintf(input, sizeof(input), \"AREA %d\", gamestate.mapon)@SEMI@
+					snprintf(input, sizeof(input), \"AREA %d\", gamestate.mapon + 1)@SEMI@
 				}
 				else
 				{
@@ -351,4 +435,51 @@ bs_patch(3d_agent.cpp
 		if (Keyboard@LB@ScanCode::sc_escape@RB@ || Keyboard@LB@ScanCode::sc_mouse_right@RB@ || buttonstate@LB@bt_strafe@RB@)"
 "		else if (Keyboard@LB@ScanCode::sc_return@RB@ || buttonstate@LB@bt_attack@RB@)"
 "		else if (Keyboard@LB@ScanCode::sc_return@RB@ || Keyboard@LB@ScanCode::sc_space@RB@ || Keyboard@LB@ScanCode::sc_mouse_left@RB@ || buttonstate@LB@bt_attack@RB@)"
+)
+
+# ---- Speed ---------------------------------------------------------------------
+
+# floor(), trunc() and modf() are calls. A cast is one instruction, and rounds
+# to zero as well.
+bs_patch(d3_dr2.cpp
+"	return value < 0 ? std::floor(value) : std::trunc(value)@SEMI@"
+"	const auto whole = static_cast<double>(static_cast<int>(value))@SEMI@
+	return whole > value ? whole - 1 : whole@SEMI@"
+"	double integral@SEMI@
+	return std::modf(1 + value, &integral)@SEMI@"
+"	const double moved = 1 + value@SEMI@
+	return moved - static_cast<double>(static_cast<int>(moved))@SEMI@"
+)
+
+# With `double` as float (bs_prefix.h) the functions for eight bytes have no
+# type. Nothing calls them: the files of the games have no such numbers.
+bs_patch(bstone_binary_reader.cpp
+"static_assert(std::numeric_limits<double>::is_iec559 && sizeof(double) == 8, \"Unsupported `double` type.\")@SEMI@
+"
+""
+"double BinaryReader::read_b64() const
+{
+	return BinaryReaderDetail::generic_read<double>(*stream_)@SEMI@
+}
+"
+""
+)
+bs_patch(bstone_binary_writer.cpp
+"static_assert(std::numeric_limits<double>::is_iec559 && sizeof(double) == 8, \"Unsupported `double` type.\")@SEMI@
+"
+""
+"void BinaryWriter::write_b64(double value) const
+{
+	BinaryWriterDetail::generic_write(*stream_, value)@SEMI@
+}
+"
+""
+)
+bs_patch(bstone_memory_binary_reader.cpp
+"double MemoryBinaryReader::read_r64()
+{
+	return read<double>()@SEMI@
+}
+"
+""
 )
