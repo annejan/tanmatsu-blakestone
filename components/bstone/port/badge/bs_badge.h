@@ -10,7 +10,9 @@
 extern "C" {
 #endif
 
+#ifndef BS_SD_MOUNT  // tests/menu has a folder on the PC
 #define BS_SD_MOUNT "/sd"
+#endif
 #define BS_FOLDER   "/blakestone"  // as the player sees it on the card
 #define BS_GAME_DIR BS_SD_MOUNT BS_FOLDER
 #ifdef BS_RELEASE
@@ -26,7 +28,9 @@ void bs_leave(void);                // ask the game to stop
 void bs_game_looks(void);           // the game's task asked for keys
 
 // bs_app.cpp, on the game's task; returns when the player leaves
-void bs_app_run(bool card);
+void                       bs_app_run(bool card);
+extern const tpk_key_row_t bs_key_rows[];  // for the menu's page of keys
+extern const int           bs_key_row_count;
 
 // bs_screen.cpp
 bool      bs_screen_start(void);

@@ -40,36 +40,15 @@ std::uint16_t* free_picture(std::uint16_t** list, unsigned count) {
 std::uint16_t* page() { return free_picture(pages, 2); }
 void           show_page(const std::uint16_t* picture) { tpk_display_present_async(picture); }
 
-void idle() {
-    tpk_crashlog_progress();
-    bs_game_looks();
-}
-
-constexpr tpk_key_row_t key_rows[] = {
-    {"Walk", "Arrows, W and S", "Left stick, d-pad"},
-    {"Turn", "Arrows, mouse", "Right stick, d-pad"},
-    {"Step aside", "A and D", "Left stick"},
-    {"Slower, or run", "Shift", "B, left trigger"},
-    {"Fire", "Left space bar, Ctrl", "X, right trigger"},
-    {"Open, talk, use", "Middle or right space bar", "A"},
-    {"Weapon", "1 to 6, Q and E", "L1 and R1"},
-    {"Map and results", "Tab", "Y, Select"},
-    {"Zoom of the radar", "- and =", "L3 and R3"},
-    {"Save, load", "F2 and F3", "In the menu"},
-    {"Quick save, quick load", "F5 and F6", "In the menu"},
-    {"Menu", "Esc, power button", "Start"},
-    {"Leave the game", "Menu, LOGOFF", "Menu, LOGOFF"},
-};
-
 tpk_menu_config_t make_config() {
     tpk_menu_config_t c{};
     c.machine   = BS_TITLE;
     c.picture   = page;
     c.show      = show_page;
     c.volume    = bs_volume_step;
-    c.idle      = idle;
-    c.keys      = key_rows;
-    c.key_count = sizeof(key_rows) / sizeof(key_rows[0]);
+    c.idle      = bs_game_looks;
+    c.keys      = bs_key_rows;
+    c.key_count = bs_key_row_count;
     c.accent    = 0x4E8FD0;
     return c;
 }

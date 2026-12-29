@@ -108,7 +108,11 @@ void bs_leave(void) {
     }
 }
 
-void bs_game_looks(void) { looked_ms = now_ms(); }
+void bs_game_looks(void) {
+    looked_ms = now_ms();
+    // Not only with each picture: a message or a pause shows no new ones.
+    tpk_crashlog_progress();
+}
 
 void bs_power_button(void) {
     if (now_ms() - looked_ms > no_answer_us / 1000) {

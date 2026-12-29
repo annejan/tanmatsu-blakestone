@@ -133,13 +133,12 @@ int choose() {
 }
 
 void no_games(bool card) {
-    tpk_menu_ask(BS_TITLE, card ? "No game files on the SD card" : "No SD card",
-                 "This app plays Blake Stone: Aliens of Gold and Blake Stone:\n"
-                 "Planet Strike with the files of your own copy. Copy them to\n"
-                 "these folders on the SD card. One game is enough.\n"
+    tpk_menu_ask("No game", card ? "No game files on the SD card" : "No SD card",
+                 "This app plays Blake Stone: Aliens of Gold and Blake Stone: Planet\n"
+                 "Strike. It needs the files of your own copy. One game is enough.\n"
                  " \n"
-                 BS_FOLDER "/aog     the *.BS6 files of Aliens of Gold\n"
-                 BS_FOLDER "/ps     the *.VSI files of Planet Strike",
+                 "Aliens of Gold: copy its *.BS6 files to " BS_FOLDER "/aog\n"
+                 "Planet Strike: copy its *.VSI files to " BS_FOLDER "/ps",
                  nullptr);
 }
 
@@ -162,6 +161,23 @@ int open_script() {
 #endif
 
 }  // namespace
+
+const tpk_key_row_t bs_key_rows[] = {
+    {"Walk", "Arrows, W and S", "Left stick, d-pad"},
+    {"Turn", "Arrows, mouse", "Right stick, d-pad"},
+    {"Step aside", "A and D", "Left stick"},
+    {"Slower, or run", "Shift", "B, left trigger"},
+    {"Fire", "Left space bar, Ctrl", "X, right trigger"},
+    {"Open, talk, use", "Middle or right space bar", "A"},
+    {"Weapon", "1 to 6, Q and E", "L1 and R1"},
+    {"Map and results", "Tab", "Y, Select"},
+    {"Zoom of the radar", "- and =", "L3 and R3"},
+    {"Save, load", "F2 and F3", "In the menu"},
+    {"Quick save, quick load", "F5 and F6", "In the menu"},
+    {"Menu", "Esc, power button", "Start"},
+    {"Leave the game", "Menu, LOGOFF", "Menu, LOGOFF"},
+};
+const int bs_key_row_count = sizeof(bs_key_rows) / sizeof(bs_key_rows[0]);
 
 void bs_app_run(bool card) {
     if (card) {
