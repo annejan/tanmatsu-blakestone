@@ -483,3 +483,23 @@ bs_patch(bstone_memory_binary_reader.cpp
 "
 ""
 )
+
+# ---- Mistakes ------------------------------------------------------------------
+
+# clear() keeps the memory, and InitMsgCache() writes zeros over the vector:
+# 7.6 KB were lost at each change of floor.
+bs_patch(3d_act1.cpp
+"		ci->mSeg.clear()@SEMI@
+
+		ch_ptr = (char*)ci@SEMI@"
+"		mCacheInfo::MSeg().swap(ci->mSeg)@SEMI@
+
+		ch_ptr = (char*)ci@SEMI@"
+)
+# The game keeps numbers above nodir in it.
+bs_patch(3d_def.h
+"enum dirtype
+{"
+"enum dirtype : int
+{"
+)

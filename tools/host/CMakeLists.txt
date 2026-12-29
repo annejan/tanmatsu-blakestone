@@ -41,5 +41,7 @@ if(BS_SANITIZE)
     # jm_tp.cpp takes minutes with these at -O2.
     set_property(SOURCE ${BS}/jm_tp.cpp APPEND PROPERTY COMPILE_OPTIONS -O0)
     target_compile_options(blakestone PRIVATE -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer)
+    # It measures the places of members with a null pointer.
+    set_property(SOURCE ${BS}/dosbox/dbopl.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-sanitize=null)
     target_link_options(blakestone PRIVATE -fsanitize=address,undefined)
 endif()
