@@ -18,6 +18,7 @@
 //   elevator                       the same for an elevator or teleporter
 //   quits <ms>                     the game must leave by itself
 //   sounds                         how many started since the last time, and the longest start
+//   monkey <seed> <ms>             plays at random, on all floors, in all menus
 //   end                            leaves the game
 #ifndef BS_RELEASE
 
@@ -38,6 +39,7 @@
 
 void ConnectAreas();  // 3d_act1.cpp
 void GiveWeapon(int weapon);  // 3d_agent.cpp
+void NewGame(std::int16_t difficulty, std::int16_t episode);  // 3d_main.cpp
 
 extern bool bs_script_ended;
 extern std::int64_t bs_read_bytes, bs_read_us;  // bs_sys.cpp
@@ -55,7 +57,7 @@ std::size_t              at;
 bool                     active;
 std::int64_t             next_at, line_start;
 constexpr std::size_t    no_line = ~std::size_t{0};
-std::size_t              bench_line = no_line;
+std::size_t              bench_line = no_line, monkey_line = no_line;
 int                      failures, checks;
 std::deque<BsEvent>      events;
 BsPad                    pad;
@@ -83,7 +85,7 @@ constexpr Name names[] = {
     {"up", BsKey::up}, {"down", BsKey::down}, {"left", BsKey::left}, {"right", BsKey::right},
     {"ctrl", BsKey::left_ctrl}, {"shift", BsKey::left_shift}, {"alt", BsKey::left_alt},
     {"backspace", BsKey::backspace}, {"equals", BsKey::equals}, {"minus", BsKey::minus},
-    {"f1", BsKey::f1}, {"f2", BsKey::f2}, {"f3", BsKey::f3}, {"f4", BsKey::f4}, {"f5", BsKey::f5}, {"f6", BsKey::f6},
+    {"f1", BsKey::f1}, {"f2", BsKey::f2}, {"f3", BsKey::f3}, {"f4", BsKey::f4}, {"f5", BsKey::f5}, {"f6", BsKey::f6}, {"f7", BsKey::f7},
     {"f8", BsKey::f8}, {"f9", BsKey::f9}, {"f10", BsKey::f10},
 };
 constexpr const char* buttons[BsPad::count] = {"a",  "b",      "x",     "y",  "l1",   "r1",   "l3",    "r3",
@@ -286,6 +288,113 @@ void press(const BsEvent& down, int button, std::int64_t ms) {
     next_at = bs_now_us() + ms * 1000 + 60000;
 }
 
+// ---- The monkey --------------------------------------------------------------
+
+struct Monkey {
+    std::uint32_t seed;
+    std::int64_t  next, next_place, next_floor;
+    bool          held[8];
+    int           floors, places;
+} monkey;
+
+int dice(int n) {
+    monkey.seed = monkey.seed * 1664525 + 1013904223;
+    return static_cast<int>((monkey.seed >> 8) % static_cast<std::uint32_t>(n));
+}
+
+void monkey_place() {
+    const int kind = dice(8);
+    monkey.places++;
+    if ((kind == 0 && go_to_door()) || (kind == 1 && go_to_informant()) || (kind == 2 && go_to_elevator())) {
+        press({BsEvent::key, true, BsKey::space, 0, 0}, -1, 60);
+        return;
+    }
+    // Beside somebody, or anywhere that is free.
+    if (kind < 5) {
+        int skip = dice(std::max(count_actors(true), 1));
+        for (const objtype* o = player->next; o != nullptr; o = o->next) {
+            if ((o->flags & FL_SHOOTABLE) != 0 && skip-- == 0) {
+                go_beside(static_cast<int>(o->x), static_cast<int>(o->y));
+                return;
+            }
+        }
+    }
+    for (int i = 0; i < 400; i++) {
+        const int x = dice(62) + 1, y = dice(62) + 1;
+        if (is_free(x, y) && GetAreaNumber(static_cast<std::int8_t>(x), static_cast<std::int8_t>(y)) < NUMAREAS) {
+            place(static_cast<float>(x) + static_cast<float>(dice(98) + 1) / 100, static_cast<float>(y) + static_cast<float>(dice(98) + 1) / 100, dice(360));
+            return;
+        }
+    }
+}
+
+void monkey_step(std::int64_t now) {
+    static constexpr BsKey walk[8] = {BsKey::up, BsKey::down, BsKey::left, BsKey::right,
+                                      BsKey::a,  BsKey::d,    BsKey::left_ctrl, BsKey::left_shift};
+    static constexpr BsKey taps[]  = {BsKey::space, BsKey::space, BsKey::space, BsKey::n1, BsKey::n2, BsKey::n3, BsKey::n4,
+                                      BsKey::n5,    BsKey::n6,    BsKey::n7, BsKey::q, BsKey::e, BsKey::tab, BsKey::minus,
+                                      BsKey::equals, BsKey::f5, BsKey::enter};
+    static constexpr BsKey opens[] = {BsKey::esc, BsKey::f1, BsKey::f2, BsKey::f3, BsKey::f4, BsKey::f6, BsKey::f7, BsKey::f8, BsKey::p};
+    static constexpr BsKey menu[]  = {BsKey::up, BsKey::down, BsKey::down, BsKey::left, BsKey::right, BsKey::enter, BsKey::enter,
+                                      BsKey::space, BsKey::esc, BsKey::esc, BsKey::y, BsKey::n, BsKey::x, BsKey::n2, BsKey::n5};
+    if (now < monkey.next) {
+        return;
+    }
+    const auto tap = [](BsKey key, int ms) { press({BsEvent::key, true, key, 0, 0}, -1, ms); };
+    if (!bs_is_in_play() || player == nullptr) {
+        monkey.next = now + 90000 + dice(4) * 60000;
+        tap(menu[dice(static_cast<int>(sizeof(menu) / sizeof(menu[0])))], 60);
+        return;
+    }
+    monkey.next = now + 60000 + dice(6) * 60000;
+    if (now > monkey.next_floor) {
+        monkey.next_floor = now + (10 + dice(40)) * 1000000LL;
+        monkey.next_place = now + 2000000;
+        monkey.floors++;
+        const int floors = get_assets_info().get_levels_per_episode();
+        if (dice(4) == 0) {
+            bs_log("Monkey: a new game");
+            NewGame(static_cast<std::int16_t>(dice(4)), static_cast<std::int16_t>(get_assets_info().is_ps() ? 0 : dice(6)));
+        } else {
+            const int floor     = dice(floors);
+            gamestate.lastmapon = gamestate.mapon;
+            gamestate.mapon     = static_cast<std::int16_t>(floor);
+            playstate           = ex_warped;
+        }
+        bs_log("Monkey: episode %d floor %d", gamestate.episode, gamestate.mapon);
+        return;
+    }
+    if (playstate != ex_stillplaying || startgame) {
+        return;
+    }
+    if (now > monkey.next_place) {
+        monkey.next_place = now + (1 + dice(5)) * 1000000LL;
+        gamestate.ammo    = 100;
+        gamestate.health  = static_cast<std::int16_t>(dice(12) == 0 ? 1 : 100);
+        godmode           = dice(3) == 0;
+        gamestate.tokens  = 10;
+        gamestate.plasma_detonators = 3;
+        for (auto& key : gamestate.numkeys) { key = 1; }
+        for (int i = 0; i < 6; i++) { gamestate.weapons |= static_cast<std::int8_t>(1 << i); }
+        if (dice(3) == 0) {
+            gamestate.lives = 3;
+        }
+        monkey_place();
+    }
+    const int what = dice(20);
+    if (what < 11) {
+        const int i     = dice(8);
+        monkey.held[i] = !monkey.held[i];
+        events.push_back({BsEvent::key, monkey.held[i], walk[i], 0, 0});
+    } else if (what < 13) {
+        events.push_back({BsEvent::mouse_move, false, BsKey::none, dice(200) - 100, dice(40) - 20});
+    } else if (what < 19 || dice(6) != 0) {
+        tap(taps[dice(static_cast<int>(sizeof(taps) / sizeof(taps[0])))], 60);
+    } else {
+        tap(opens[dice(static_cast<int>(sizeof(opens) / sizeof(opens[0])))], 60);
+    }
+}
+
 // False: the same line again at the next look.
 bool run_line(const std::string& line) {
     std::istringstream in(line);
@@ -397,6 +506,22 @@ bool run_line(const std::string& line) {
     } else if (word == "reads") {
         bs_log("Read from the card so far: %d KB in %d ms", static_cast<int>(bs_read_bytes / 1024),
                static_cast<int>(bs_read_us / 1000));
+    } else if (word == "monkey") {
+        std::uint32_t seed = 1;
+        int           ms   = 0;
+        in >> seed >> ms;
+        if (monkey_line != at) {
+            monkey_line = at;
+            monkey      = {};
+            monkey.seed = seed * 7919;
+        }
+        if (now - line_start < ms * 1000LL) {
+            monkey_step(now);
+            next_at = now;
+            return false;
+        }
+        monkey_line = no_line;
+        bs_log("Monkey: %d floors, %d places", monkey.floors, monkey.places);
     } else if (word == "sounds") {
         bs_log("Sounds: %u started, %u lost, the longest start %d us", bs_sound_starts, bs_sounds_lost,
                static_cast<int>(bs_sound_start_longest));
@@ -455,7 +580,7 @@ int bs_script_close() {
     if (!active) {
         return failures;
     }
-    const bool leaving = at < lines.size() && lines[at].rfind("quits", 0) == 0;
+    const bool leaving = at < lines.size() && (lines[at].rfind("quits", 0) == 0 || lines[at].rfind("monkey", 0) == 0);
     checks++;
     failures += !leaving;
     bs_log("%s: the game left at line %u", leaving ? "OK" : "FAILED", static_cast<unsigned>(at + 1));

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+# Aliens of Gold: F7 ends the game before anybody hurt the player. Nobody killed
+# the player then, and the view has nobody to turn to.
+press key space until entries > 0 60000
+wait 700
+press key enter until play = 1 60000
+wait 1000
+# The first key closes the page of quick instructions.
+key space
+wait 700
+key f7
+wait 1500
+shot 41-end.ppm
+key y
+wait 1000
+press key space until entries > 0 60000
+expect play = 0
+shot 42-menu.ppm
+end

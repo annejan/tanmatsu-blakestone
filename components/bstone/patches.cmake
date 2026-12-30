@@ -588,3 +588,11 @@ bs_patch(bstone_sys_video_mgr.h
 "
 "namespace bstone::sys { class VulkanMgr@SEMI@ }
 ")
+
+# ---- Faults of the engine -----------------------------------------------------
+
+# F7 ends the game: nobody killed the player, and there is nobody to turn to.
+bs_patch(3d_game.cpp
+"	iangle = CalcAngle(player, killerobj)@SEMI@"
+"	iangle = killerobj ? CalcAngle(player, killerobj) : player->angle@SEMI@"
+)
