@@ -132,7 +132,7 @@ yet. A player who does not want the title screens can switch them off in the gam
 
 ## Open questions
 
-1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds. The faster start of an effect was not yet on the badge.
+1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds. The faster start of an effect ran there by script on 30 December 2026: the elevator's statistics take 5.9 s (was 28.5), the longest start of a sound 16.7 ms.
 2. The free first episode (`*.BS1`) is another game to bstone. It could be a third row in the menu; nobody tried it.
 3. GOG's files were not tried. bstone knows their checksums if they are of a known release.
 4. The games were not played to their end. bstone's float positions could matter in the largest levels; the tests see two
