@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- F7 and then Y, the end of a mission, no longer crashes when no enemy killed
+  the player before.
+- A start that stands still for 20 seconds, or a game that does for a minute,
+  goes back to the launcher.
+- After a crash there is a report on the card:
+  `/blakestone/blakestone-crash.txt`.
+
 ## 0.1.0
 
 The first version.

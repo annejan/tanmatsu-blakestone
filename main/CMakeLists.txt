@@ -4,6 +4,7 @@ idf_component_register(
 	SRCS
 		"main.c"
 		"entry.c"
+		"start.c"
 	PRIV_REQUIRES
 		esp_app_format
 		esp_timer
@@ -20,7 +21,17 @@ if(BS_TEST)
 	target_compile_definitions(${COMPONENT_LIB} PRIVATE BS_TEST=1 LOG_LOCAL_LEVEL=ESP_LOG_INFO)
 endif()
 if(BS_RELEASE)
-	target_compile_definitions(${COMPONENT_LIB} PRIVATE BS_RELEASE=1)
+	# Only warnings, and only in the start after a crash: main.c.
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE BS_RELEASE=1 LOG_LOCAL_LEVEL=ESP_LOG_WARN)
+endif()
+if(BS_TEST OR BS_RELEASE)
+	# The report of a crash, with the log of all other components left out.
+	idf_component_get_property(crashlog tpk_crashlog COMPONENT_LIB)
+	target_compile_definitions(${crashlog} PRIVATE LOG_LOCAL_LEVEL=ESP_LOG_WARN)
+endif()
+# To see the report work: BS_START_TEST=1 make build ... hangs in the start, 2 crashes.
+if(DEFINED ENV{BS_START_TEST})
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE BS_START_TEST=$ENV{BS_START_TEST})
 endif()
 
 # entry.c runs before ESP-IDF's own start-up code.

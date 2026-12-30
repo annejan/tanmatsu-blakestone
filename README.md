@@ -68,7 +68,9 @@ They are in `/blakestone/saves` on the card, and the app's own settings in `/bla
 
 ## When something goes wrong
 
-If the game does not answer for five seconds the power button goes back to the launcher. After a crash the badge does that by itself.
+If the game does not answer for five seconds the power button goes back to the launcher. After a crash the badge does that by itself,
+also when the game or its start stands still, and writes what it knows to `/blakestone/blakestone-crash.txt` on the card. Please send
+that file with a report.
 Please open an issue with the game, the floor and what you did.
 
 ## Build

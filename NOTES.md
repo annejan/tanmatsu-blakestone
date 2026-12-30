@@ -130,7 +130,44 @@ about 3 seconds. Of the first 5.2 seconds the app spends 2.3: 0.1 before `app_ma
 2.9 seconds pass before the chip's timer runs. The title screens have sounds and music, which now start faster too; that is not measured
 yet. A player who does not want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO.
 
+## The hang at a start on 30 December
+
+Seen once on the badge with the release 0.1.0, by hand: right after the click on the icon the panel stayed light blue. Directly before it
+another app was removed from AppFS in the launcher. The same build then started well each time. No address, no log. The cause is not found.
+
+What was read and tried for this app's own start, from the first instruction to the first picture (reading, except where a test is named):
+
+- What the launcher leaves in RTC memory cannot stop the start: the port kit compares numbers and has only loops with an end.
+- A panic in the start is not a panel that stays blue. The release restarts silently into the app, that start only reports and goes to the
+  launcher, and a second panic goes there directly.
+- **A start that waits for ever does stay blue.** The release had no stall detector: it needs `CONFIG_FREERTOS_USE_TRACE_FACILITY`, which
+  `sdkconfigs/release` switched off, in the test build too. It would also have begun only after the start. ESP-IDF ends the bootloader's
+  watchdog before `app_main()`.
+- Waits without an end that the start can meet, all in ESP-IDF: the DSI clock and lanes (`esp_lcd_mipi_dsi_bus.c:97` and `:100`), the
+  reads from the panel (`mipi_dsi_hal.c:218` and `:220`) and the I2C bus that stays busy (`i2c_master.c:642`). For the reads from the panel
+  the component `mipi_dsi_abstraction` has an option with a limit, which is off here and in the sibling ports that were looked at. That one
+  of them was the cause is not proved.
+- With an end: the coprocessor (10 s for each transfer), the SD card (three tries, limits in `sdmmc`), the settings in flash.
+
+Since then `main/start.c` marks each step in RTC memory (`bs_start`) and restarts after 20 seconds in one step. The next start writes the
+step and the addresses to the card. `tests/start/run.sh` tests that part on a PC. `BS_START_TEST=1 make build RELEASE=1 DEVICE=tanmatsu` makes a build
+that hangs in the start, `2` one that crashes. Neither ran on the badge yet.
+
+Limits: what hangs before `app_main()` leaves no report. When the start for the report hangs as well, the badge goes to the launcher without
+one. Without a card there is no report.
+
+## The random player
+
+`monkey <seed> <ms>` in a script plays at random. A run of a minute with Planet Strike on the PC found a crash that is in bstone 1.3.4: F7 and Y end
+the game through `Died()`, which turns the view to the killer, and `killerobj` is null when nobody killed the player before. Both games
+crashed each time on the PC (`tests/endgame-*.txt`), with the change in `patches.cmake` neither does.
+
 ## Open questions
+
+- The hang at a start, see above.
+- The random player stopped Aliens of Gold twice with a message of the engine, not looked into: "'actorat' value out of range" when a floor
+  is saved (seed 1, after 314 s) and "Current floor number out of range. (14)" in the elevator (seed 2, after 157 s). The random player goes to
+  floors and places without the elevator, so both may come from that.
 
 1. On the badge nothing was tried by hand yet: keys, USB devices, how it sounds. The faster start of an effect ran there by script on 30 December 2026: the elevator's statistics take 5.9 s (was 28.5), the longest start of a sound 16.7 ms.
 2. The free first episode (`*.BS1`) is another game to bstone. It could be a third row in the menu; nobody tried it.
@@ -141,6 +178,16 @@ yet. A player who does not want the title screens can switch them off in the gam
    between the two leaves the temporary file only.
 
 ## Lessons for the skill
+
+- A release build with `# CONFIG_FREERTOS_USE_TRACE_FACILITY is not set` has no stall detector: `tpk_crashlog_watch()` then only logs a line,
+  which a release does not show either. Keep the option on in `sdkconfigs/release`. Source: `sdkconfigs/release`,
+  port-kit `tpk_crashlog.c`. Badge: no, read in the build's sdkconfig. Belongs: release.md.
+- The stall detector begins after the start, and the start has waits without an end in the panel's and the I2C driver. Mark the steps in
+  RTC memory and give each a limit, from the first line of `app_main()`. Source: `main/start.c`. Badge: no. Belongs: diagnostics.md.
+- A release can report a crash without a log: compile the crash component and `main.c` with `LOG_LOCAL_LEVEL=ESP_LOG_WARN` and open the
+  file only in the start after a crash. Source: `main/CMakeLists.txt`, `main/main.c`. Badge: no. Belongs: diagnostics.md.
+- A random player in the host build finds a null pointer within a minute that the scripts of the normal way never meet. Source:
+  `components/bstone/port/bs_script.cpp`, `monkey`. Badge: no. Belongs: diagnostics.md.
 
 - DOSBox's `dbopl` takes about half a second for `Chip::Setup()` on the P4: it looks for the attack rates with 20 million rounds. An
   engine that starts the chip for each AdLib effect stops for that long at each one. Leave out the rounds that only add to the
