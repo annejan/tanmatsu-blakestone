@@ -151,7 +151,14 @@ What was read and tried for this app's own start, from the first instruction to 
 
 Since then `main/start.c` marks each step in RTC memory (`bs_start`) and restarts after 20 seconds in one step. The next start writes the
 step and the addresses to the card. `tests/start/run.sh` tests that part on a PC. `BS_START_TEST=1 make build RELEASE=1 DEVICE=tanmatsu` makes a build
-that hangs in the start, `2` one that crashes. Neither ran on the badge yet.
+that hangs in the start, `2` one that crashes. Both ran on the badge on 30 December: each went back to the launcher and left its report on
+the card, the first with "hung for 20 s in step 4, badge", the second with the address of the crash.
+
+The new build then started 20 times out of 20 on the badge, each time directly after another app was written to AppFS and removed over
+BadgeLink. The launcher's own Uncache was not used, so that way is not tried again. The hang did not come back and its cause stays open.
+
+The stall detector stayed quiet on the badge while the menu and then the question of F7 stood for 75 seconds each. That it ends a game that
+stands still was not tried on the badge.
 
 Limits: what hangs before `app_main()` leaves no report. When the start for the report hangs as well, the badge goes to the launcher without
 one. Without a card there is no report.
@@ -160,7 +167,7 @@ one. Without a card there is no report.
 
 `monkey <seed> <ms>` in a script plays at random. A run of a minute with Planet Strike on the PC found a crash that is in bstone 1.3.4: F7 and Y end
 the game through `Died()`, which turns the view to the killer, and `killerobj` is null when nobody killed the player before. Both games
-crashed each time on the PC (`tests/endgame-*.txt`), with the change in `patches.cmake` neither does.
+crashed each time on the PC (`tests/endgame-*.txt`), with the change in `patches.cmake` neither does, on the PC and on the badge.
 
 ## Open questions
 

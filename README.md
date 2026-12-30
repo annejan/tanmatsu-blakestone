@@ -14,10 +14,10 @@ Apogee published in 2013. One app plays both games.
 
 | State | |
 |---|---|
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Tested on a PC, by scripts | both games: a new game, walking, shooting, a door, an informant, the way to the next floor, saving, loading, leaving; with the keys alone and a gamepad alone, and the menus with a mouse alone |
 | Tested on the badge, by a script | both games, at 70 pictures a second, which is the most the engine draws: walking, shooting, a door, an informant, the elevator or teleporter there and back, saving, leaving |
-| Tested on the badge, by hand | nobody has played it by hand yet |
+| Tested on the badge, by hand | 0.1.0 was played on 30 December 2026 and ran well, but one start stayed on a light blue screen. The cause is not known. 0.1.1 was only run by scripts: 20 starts in a row went well |
 | Which files | those of Steam. The other releases that BStone knows should work and were not tried. The free first episode (`*.BS1`) does not work in this app. |
 
 ## The files on the SD card

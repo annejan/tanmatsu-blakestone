@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - F7 and then Y, the end of a mission, no longer crashes when no enemy killed
   the player before.
