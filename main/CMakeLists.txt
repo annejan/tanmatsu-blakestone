@@ -12,6 +12,7 @@ idf_component_register(
 		nvs_flash
 		badge-bsp
 		bstone
+		tpk_audio
 		tpk_sdlog
 		tpk_crashlog
 	INCLUDE_DIRS

@@ -16,8 +16,9 @@ static_assert(TPK_AUDIO_SAMPLE_RATE == BS_RATE, "the mixer has one rate");
 namespace {
 
 volatile bool          running;
-int                    volume = 80;
-char                   volume_text[8] = "80";
+int                    volume = TPK_AUDIO_LAUNCHER_DEFAULT;
+bool                   chosen;  // the player set the volume in this app
+char                   volume_text[8] = "100";
 volatile std::uint32_t total, longest;
 
 void fill(std::int16_t* samples, int frames) {
@@ -34,8 +35,9 @@ void fill(std::int16_t* samples, int frames) {
 
 bool bs_sound_out_start(void) {
     if (!running) {
-        running = tpk_audio_start(fill) == ESP_OK;
+        // Before the start: at 0 the amplifier then stays off.
         tpk_audio_set_volume(volume);
+        running = tpk_audio_start(fill) == ESP_OK;
     }
     return running;
 }
@@ -55,7 +57,13 @@ void bs_volume_set(int percent) {
     }
 }
 
-void        bs_volume_step(int step) { bs_volume_set(volume + step * 5); }
+void bs_volume_own(int percent) {
+    chosen = true;
+    bs_volume_set(percent);
+}
+
+void        bs_volume_step(int step) { bs_volume_own(volume + step * 5); }
+bool        bs_volume_is_own(void) { return chosen; }
 int         bs_volume(void) { return volume; }
 const char* bs_volume_text(void) { return volume_text; }
 

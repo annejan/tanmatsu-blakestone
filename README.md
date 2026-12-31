@@ -59,7 +59,7 @@ are needed.
 
 To go to the main menu without the title screens: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO. It also leaves out the end of a game.
 
-The volume keys work everywhere. The app's start menu has the volume, a counter of the pictures a second, and this list of keys.
+The volume keys work everywhere. The app starts at the launcher's volume, until you set one here: then it keeps that one. The app's start menu has the volume, a counter of the pictures a second, and this list of keys.
 
 ## Savegames and settings
 

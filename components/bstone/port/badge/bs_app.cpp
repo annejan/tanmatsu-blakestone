@@ -62,9 +62,16 @@ void look_for(Game& game) {
 
 // ---- Settings ----------------------------------------------------------------
 
+// "format 2" has a volume only when the player set one here. Up to 0.1.1 there
+// was always one, 80 when nobody had touched it.
+constexpr int old_default_volume = 80;
+
 std::string settings_text() {
-    char text[80];
-    snprintf(text, sizeof(text), "volume %d\ngame %d\nspeed %d\n", bs_volume(), last_game, bs_show_speed ? 1 : 0);
+    char text[96], volume[16] = "";
+    if (bs_volume_is_own()) {
+        snprintf(volume, sizeof(volume), "volume %d\n", bs_volume());
+    }
+    snprintf(text, sizeof(text), "format 2\n%sgame %d\nspeed %d\n", volume, last_game, bs_show_speed ? 1 : 0);
     return text;
 }
 
@@ -73,9 +80,10 @@ std::string saved_settings;
 void load_settings() {
     if (std::FILE* file = std::fopen(settings_path, "r")) {
         char name[16];
-        int  value;
+        int  value, format = 1;
         while (std::fscanf(file, "%15s %d", name, &value) == 2) {
-            if (std::strcmp(name, "volume") == 0) { bs_volume_set(value); }
+            if (std::strcmp(name, "format") == 0) { format = value; }
+            if (std::strcmp(name, "volume") == 0 && (format > 1 || value != old_default_volume)) { bs_volume_own(value); }
             if (std::strcmp(name, "game") == 0) { last_game = value == 1; }
             if (std::strcmp(name, "speed") == 0) { bs_show_speed = value != 0; }
         }
@@ -183,6 +191,7 @@ void bs_app_run(bool card) {
     if (card) {
         load_settings();
     }
+    bs_log("Volume %d, %s", bs_volume(), bs_volume_is_own() ? "set in this app" : "the launcher's");
     for (Game& game : games) {
         look_for(game);
     }

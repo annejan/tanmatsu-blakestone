@@ -15,8 +15,9 @@ extern "C" {
 #include "bs_port.h"
 
 static int  failed;
-static int  runs, ran_ps, volume = 80;
-static char volume_text[8] = "80";
+static int  runs, ran_ps, volume = 70;  // the launcher's
+static bool own_volume;
+static char volume_text[8] = "70";
 bool        bs_show_speed;
 
 #define CHECK(what)                                                               \
@@ -45,7 +46,9 @@ bool bs_pages_open(void) {
 void        bs_pages_close(void) {}
 bool        bs_sound_out_start(void) { return true; }
 void        bs_volume_set(int percent) { volume = percent; snprintf(volume_text, sizeof(volume_text), "%d", volume); }
-void        bs_volume_step(int step) { bs_volume_set(volume + 5 * step); }
+void        bs_volume_own(int percent) { own_volume = true; bs_volume_set(percent); }
+bool        bs_volume_is_own(void) { return own_volume; }
+void        bs_volume_step(int step) { bs_volume_own(volume + 5 * step); }
 int         bs_volume(void) { return volume; }
 const char* bs_volume_text(void) { return volume_text; }
 bool        bs_leaving() { return false; }
@@ -69,6 +72,29 @@ static void files(const char* folder, const char* ending, const std::string& nam
         file(std::string(folder) + "/" + names.substr(i, end - i) + "." + ending);
         i = end + 1;
     }
+}
+
+static std::string settings(const char* text = nullptr) {
+    const char* path = BS_GAME_DIR "/settings.txt";
+    if (text != nullptr) {
+        std::FILE* f = std::fopen(path, "w");
+        std::fputs(text, f);
+        std::fclose(f);
+    }
+    char       now[200] = "";
+    std::FILE* f        = std::fopen(path, "r");
+    if (f != nullptr) {
+        now[std::fread(now, 1, sizeof(now) - 1, f)] = 0;
+        std::fclose(f);
+    }
+    return now;
+}
+
+// A start of the app at the launcher's volume, with these settings on the card.
+static void start_at(int launcher, const char* text) {
+    own_volume = false;
+    bs_volume_set(launcher);
+    settings(text);
 }
 
 static void nav(bsp_input_navigation_key_t k) { wait_ms(60); key(k); }
@@ -105,6 +131,7 @@ int main(int, char** arguments) {
     nav(BSP_INPUT_NAVIGATION_KEY_RETURN);
     bs_app_run(true);
     CHECK(runs == 1 && ran_ps == 1);
+    CHECK(volume == 70 && settings() == "format 2\ngame 1\nspeed 0\n");
 
     files("aog", "BS6", "AUDIOHED AUDIOT EANIM GANIM IANIM MAPHEAD MAPTEMP SANIM VGADICT VGAGRAPH VGAHEAD VSWAP");
     script_begin("the menu goes back to the last game; settings");
@@ -121,8 +148,10 @@ int main(int, char** arguments) {
     nav(BSP_INPUT_NAVIGATION_KEY_ESC);
     nav(BSP_INPUT_NAVIGATION_KEY_ESC);
     bs_app_run(true);
-    CHECK(runs == 1 && volume == 75 && bs_show_speed);
+    CHECK(runs == 1 && volume == 65 && bs_show_speed);
+    CHECK(settings() == "format 2\nvolume 65\ngame 1\nspeed 1\n");
 
+    own_volume    = false;
     volume        = 0;
     bs_show_speed = false;
     script_begin("a gamepad; the settings come from the card");
@@ -134,7 +163,7 @@ int main(int, char** arguments) {
     press("d");  // round to the first game
     press("a");
     bs_app_run(true);
-    CHECK(runs == 2 && ran_ps == 0 && volume == 75 && bs_show_speed);
+    CHECK(runs == 2 && ran_ps == 0 && volume == 65 && bs_show_speed);
 
     script_begin("a mouse: the row under the pointer");
     wait_ms(60);
@@ -154,6 +183,40 @@ int main(int, char** arguments) {
     press("b");
     bs_app_run(true);
     CHECK(runs == 3);
+
+    const auto leave = [] {
+        nav(BSP_INPUT_NAVIGATION_KEY_ESC);
+        bs_app_run(true);
+    };
+    script_begin("0.1.1's default is nobody's choice");
+    start_at(70, "volume 80\ngame 1\nspeed 0\n");
+    leave();
+    CHECK(volume == 70 && !own_volume);
+
+    script_begin("0.1.1 with a volume of the player");
+    start_at(70, "volume 55\ngame 1\nspeed 0\n");
+    leave();
+    CHECK(volume == 55 && own_volume);
+
+    script_begin("80 by the player, after the update");
+    start_at(75, "volume 80\ngame 1\nspeed 0\n");
+    nav(BSP_INPUT_NAVIGATION_KEY_DOWN);
+    nav(BSP_INPUT_NAVIGATION_KEY_RIGHT);
+    leave();
+    CHECK(volume == 80 && settings() == "format 2\nvolume 80\ngame 1\nspeed 0\n");
+    script_begin("and the next start");
+    start_at(70, nullptr);
+    leave();
+    CHECK(volume == 80 && own_volume);
+
+    script_begin("silence is a volume");
+    start_at(70, "format 2\nvolume 0\ngame 1\nspeed 0\n");
+    leave();
+    CHECK(volume == 0 && own_volume);
+    start_at(0, "format 2\ngame 1\nspeed 0\n");
+    script_begin("silence in the launcher");
+    leave();
+    CHECK(volume == 0 && !own_volume);
     printf("menu: %s\n", failed ? "FAILED" : "passed");
     return failed != 0;
 }

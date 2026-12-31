@@ -27,6 +27,7 @@
 #include "nvs_flash.h"
 #include "bs_badge.h"
 #include "start.h"
+#include "tpk_audio.h"
 #include "tpk_crashlog.h"
 #include "tpk_sdlog.h"
 
@@ -94,6 +95,9 @@ void app_main(void) {
         bsp_device_restart_to_launcher();
         return;
     }
+
+    // The settings on the card can have one that the player set in this app.
+    bs_volume_set(tpk_audio_launcher_volume());
 
     const int64_t before_card = esp_timer_get_time();
     const bool    card        = mount_sd_card() == ESP_OK;

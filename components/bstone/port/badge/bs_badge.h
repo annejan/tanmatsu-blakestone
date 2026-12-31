@@ -48,7 +48,9 @@ void bs_input_escape(void);     // as if Esc was pressed
 bool        bs_sound_out_start(void);
 void        bs_sound_out_stop(void);
 void        bs_sound_out_stats(uint32_t* total_us, uint32_t* longest_us);  // since the last call
-void        bs_volume_set(int percent);
+void        bs_volume_set(int percent);  // the launcher's, or a test's: not for the settings
+void        bs_volume_own(int percent);  // the player's
+bool        bs_volume_is_own(void);
 void        bs_volume_step(int step);  // a volume key: 1 or -1
 int         bs_volume(void);
 const char* bs_volume_text(void);
