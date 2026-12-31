@@ -32,7 +32,8 @@
 |---|---|---|
 | Difference between bstone's drawing with `double` and this port's, on the same moments | 0 to 67 of 80,000 pixels in 40 pictures of both games | measured, PC |
 | Test build, `application.bin` | about 1,395,200 bytes, 22 pages | measured |
-| Release build, `application.bin` | about 1,353,000 bytes, 21 pages | measured |
+| Release build, `application.bin` | 1,353,168 bytes in 0.1.0; 1,368,608 in 0.1.1; 1,371,056 in 0.1.2, 21 pages | measured |
+| Static data in internal memory, 0.1.2 against 0.1.1 | 728 bytes more | measured, from the ELF files |
 | Internal memory for static data (all of the app) | 159 KB, with 88 KB of code in IRAM beside it | measured, from the ELF file |
 | bstone's static data in PSRAM | 0.23 MB | measured, from the ELF file |
 | Files on the card | 9.7 MB for both games | measured |
