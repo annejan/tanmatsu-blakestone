@@ -130,6 +130,20 @@ about 3 seconds. Of the first 5.2 seconds the app spends 2.3: 0.1 before `app_ma
 2.9 seconds pass before the chip's timer runs. The title screens have sounds and music, which now start faster too; that is not measured
 yet. A player who does not want the title screens can switch them off in the game: GAME OPTIONS, SWITCHES2, SKIP INTRO/OUTRO.
 
+## Version 0.1.2: the launcher's volume, short presses
+
+- **Volume.** `app_main()` takes `tpk_audio_launcher_volume()`. The settings file says `format 2` and has a volume only when the player
+  set one in this app. A file without `format` is from 0.1.1 or older, which always wrote a volume: 80 there counts as none. Somebody who
+  chose 80 on purpose loses it once. Headphones that go in while the app runs do not change the volume.
+- **How loud the game is by itself** (measured on the PC, 14 scripted runs): the highest peak is -1.3 dBFS, seconds with shots and voices are at
+  -12 to -15 dBFS RMS. The music alone is much softer: a typical second is at -33 to -36. One percent of volume is about
+  0.9 dB, so at 70 the game is some 9 dB softer than at the old 80. That may be too soft for the music on the speaker; nobody listened yet.
+- **Short presses.** A press that began and ended between two looks was lost: of the gamepad in any menu, of the mouse in play as well.
+  `ask()` now uses the kit's `badge_hid_look()` in the app's menu and in the game's own menus, and `bs_machine_event()` gives a click's two
+  halves to two looks. `tests/input/run.sh` tests it with the kit's USB code; with the code of 0.1.1 it fails in nine places.
+- The kit's own marks for the start (`tpk_start.h`, 0.3.0) came from this port's `main/start.c`. The app keeps its own: it is what 0.1.1
+  was released with. Changing over would drop `main/start.c`, most of `main/entry.c` and `tests/start`.
+
 ## The hang at a start on 30 December
 
 Seen once on the badge with the release 0.1.0, by hand: right after the click on the icon the panel stayed light blue. Directly before it

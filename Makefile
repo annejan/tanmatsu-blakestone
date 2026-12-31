@@ -20,7 +20,7 @@ else
 APP_SLUG ?= test.blakestone
 APP_TITLE ?= Blake Stone TEST
 endif
-APP_REVISION ?= 1
+APP_REVISION ?= 2
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+- The games start at the volume that is set in the launcher, for the speaker or
+  for headphones. A volume that you set in this app stays. The first start after
+  the update takes a saved volume of 80 for the old default, not for yours.
+- Short presses of a controller in the menus and short clicks of a mouse are no
+  longer lost while the badge draws a page.
+
 ## 0.1.1
 
 - F7 and then Y, the end of a mission, no longer crashes when no enemy killed
