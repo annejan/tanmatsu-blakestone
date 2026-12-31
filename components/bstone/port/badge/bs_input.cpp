@@ -153,13 +153,20 @@ void usb_task(void*) {
 badge_hid_state_t state;
 int               mouse_x, mouse_y, mouse_scroll;
 
-void ask(int& dx, int& dy, int& wheel) {
+// For a menu, the port kit's and the game's own, each short press of the pad
+// comes out, also when a page took long to draw. In play only what is down now
+// counts.
+void ask(int& dx, int& dy, int& wheel, bool menu) {
     dx = dy = wheel = 0;
     if (!usb_started) {
         return;
     }
     const bool seen = state.mouse_seen;
-    badge_hid_take_state(&state, true, true);
+    if (menu) {
+        badge_hid_look(&state);
+    } else {
+        badge_hid_take_state(&state, true, true);
+    }
     if (state.mouse_seen) {
         if (seen) {
             dx    = state.mouse_x - mouse_x;
@@ -241,6 +248,7 @@ bool bs_machine_event(BsEvent& event) {
     static BsKey        bar_keys[3];      // what each space bar was when it went down
     static bool         asked;            // the mouse, in this look at the keys
     static std::uint8_t buttons, wanted;  // of the mouse: told to the game, and now
+    static bool         was_play;
     static int          dx, dy, wheel;
 
     KeyEvent key;
@@ -259,8 +267,17 @@ bool bs_machine_event(BsEvent& event) {
     if (!asked) {
         asked = true;
         bs_game_looks();
-        ask(dx, dy, wheel);
+        const bool play = bs_is_in_play();
+        ask(dx, dy, wheel, !play);
         wanted = state.mouse_seen ? state.mouse.buttons.val & 7 : 0;
+        // A click that began and ended since the last look: one half now, the
+        // other at the next look, or the game never sees the button. One from
+        // before the play began, while a floor loads, is no shot.
+        if (!play || was_play) {
+            const unsigned missed = ((~buttons & state.mouse_pressed) | (buttons & state.mouse_released)) & 7U;
+            wanted                = static_cast<std::uint8_t>((wanted & ~missed) | (~buttons & missed));
+        }
+        was_play = play;
     }
     if (dx != 0 || dy != 0) {
         event = {BsEvent::mouse_move, false, BsKey::none, dx, dy};
@@ -322,7 +339,7 @@ bool tpk_menu_port_event(bsp_input_event_t* event) {
 
 void tpk_menu_port_usb(tpk_menu_usb_t* usb) {
     std::memset(usb, 0, sizeof(*usb));
-    ask(usb->dx, usb->dy, usb->wheel);
+    ask(usb->dx, usb->dy, usb->wheel, true);
     usb->pad    = state.gamepad_seen;
     usb->report = state.gamepad;
     if (state.mouse_seen) {
