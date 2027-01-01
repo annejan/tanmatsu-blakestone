@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3
+
+- With a Google Stadia controller each trigger also did what the other one
+  does: holding the left one to run or to go slower also fired. Now the right
+  one fires and the left one changes the speed. Other controllers work as
+  before.
+- Built with tanmatsu-port-kit 0.4.3, which has the repair. Still ESP-IDF
+  v6.0.2. In the game itself nothing changed: its files, settings and saved
+  games stay as they are.
+
 ## 0.1.2
 
 - The games start at the volume that is set in the launcher, for the speaker or
